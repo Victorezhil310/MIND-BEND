@@ -531,6 +531,7 @@
             <div id="stageFill" class="stage-progress-fill"></div>
         </div>
         <div id="twistPill" class="twist-pill">⚡ TWIST: REVERSE SPIN</div>
+        <div id="cpuPill" class="twist-pill" style="background:rgba(255,171,0,0.2); border-color:rgba(255,171,0,0.7); color:#FFE082;">🤖 CPU AI: 0</div>
     </div>
 
     <!-- Bottom Illusion Nameplate -->
@@ -547,6 +548,7 @@
                 </div>
                 <div class="mini-pills">
                     <button id="modeArcadeBtn" class="mini-pill-btn selected" type="button">INFINITY ARCADE</button>
+                    <button id="modeCpuBtn" class="mini-pill-btn" type="button">VS CPU AI 🤖</button>
                     <button id="modeZenBtn" class="mini-pill-btn" type="button">PURE ZEN ∞</button>
                     <button id="toggleStagesBtn" class="mini-pill-btn" type="button">STAGES 1→∞ ▾</button>
                 </div>
@@ -611,9 +613,10 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // ---------- Curated Stages 1..10 + Procedural Infinite Generator 11..∞ ----------
+    // ---------- Curated Stages 1..14 + Procedural Infinite Generator 15..∞ ----------
     const TRACKS = ['ORBIT', 'PENROSE', 'TESSERACT', 'MOBIUS', 'DUAL_RING', 'HEXAPRISM', 'STAR_WAVE', 'SPIRAL'];
     const ILLUSIONS = ['PENROSE_LOOP', 'FRASER_VORTEX', 'CAFE_WALL', 'INFINITY_TUBE', 'MOIRE_MATRIX', 'HERMANN_GRID', 'AMES_HALL', 'OUCHI_DRIFT', 'KALEIDOSCOPE', 'PRISM_VOID'];
+    const TEXTURES = ['SCANLINE_LATTICE', 'HEX_MESH', 'VORONOI_SHARD', 'RADIAL_MANDALA', 'INTERFERENCE_GRID'];
     const TWISTS = {
         NONE: 'PURE PHASE',
         REVERSE: 'REVERSE SPIN',
@@ -626,16 +629,20 @@
     };
 
     const SIGNATURE_STAGES = [
-        { stage: 1, name: 'PENROSE AWAKENING', track: 'ORBIT', illusion: 'PENROSE_LOOP', twists: [], primary: '#00E5FF', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.25 },
-        { stage: 2, name: 'FRASER VORTEX', track: 'PENROSE', illusion: 'FRASER_VORTEX', twists: ['REVERSE'], primary: '#76FF03', secondary: '#00E5FF', accent: '#FFAB00', baseSpeed: 0.27 },
-        { stage: 3, name: 'CAFÉ WALL HORIZON', track: 'TESSERACT', illusion: 'CAFE_WALL', twists: ['TIME_SHEAR'], primary: '#FF007A', secondary: '#FFAB00', accent: '#00E5FF', baseSpeed: 0.29 },
-        { stage: 4, name: 'MÖBIUS INFINITY ∞', track: 'MOBIUS', illusion: 'INFINITY_TUBE', twists: ['REVERSE'], primary: '#9D00FF', secondary: '#00E5FF', accent: '#76FF03', baseSpeed: 0.30 },
-        { stage: 5, name: 'MOIRÉ DUALITY', track: 'DUAL_RING', illusion: 'MOIRE_MATRIX', twists: ['RING_SWAP'], primary: '#00E5FF', secondary: '#FF007A', accent: '#FFFFFF', baseSpeed: 0.31 },
-        { stage: 6, name: 'HERMANN PHANTOM', track: 'HEXAPRISM', illusion: 'HERMANN_GRID', twists: ['PHANTOM'], primary: '#FFAB00', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.33 },
-        { stage: 7, name: 'AMES PARADOX', track: 'STAR_WAVE', illusion: 'AMES_HALL', twists: ['REVERSE', 'TIME_SHEAR'], primary: '#00E676', secondary: '#E040FB', accent: '#00E5FF', baseSpeed: 0.34 },
-        { stage: 8, name: 'TROXLER ECLIPSE', track: 'SPIRAL', illusion: 'OUCHI_DRIFT', twists: ['TROXLER', 'REVERSE'], primary: '#FF3D00', secondary: '#00E5FF', accent: '#FFD700', baseSpeed: 0.36 },
-        { stage: 9, name: 'KALEIDO NEXUS', track: 'MOBIUS', illusion: 'KALEIDOSCOPE', twists: ['KALEIDOSCOPE', 'PHANTOM'], primary: '#FF71CE', secondary: '#01CDFE', accent: '#05FFA1', baseSpeed: 0.37 },
-        { stage: 10, name: 'QUANTUM SINGULARITY', track: 'DUAL_RING', illusion: 'PRISM_VOID', twists: ['RING_SWAP', 'REVERSE', 'CHROMA_PULSE'], primary: '#00E5FF', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.39 }
+        { stage: 1, name: 'PENROSE AWAKENING', track: 'ORBIT', illusion: 'PENROSE_LOOP', texture: 'RADIAL_MANDALA', twists: [], primary: '#00E5FF', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.25 },
+        { stage: 2, name: 'FRASER VORTEX', track: 'PENROSE', illusion: 'FRASER_VORTEX', texture: 'SCANLINE_LATTICE', twists: ['REVERSE'], primary: '#76FF03', secondary: '#00E5FF', accent: '#FFAB00', baseSpeed: 0.27 },
+        { stage: 3, name: 'CAFÉ WALL HORIZON', track: 'TESSERACT', illusion: 'CAFE_WALL', texture: 'INTERFERENCE_GRID', twists: ['TIME_SHEAR'], primary: '#FF007A', secondary: '#FFAB00', accent: '#00E5FF', baseSpeed: 0.29 },
+        { stage: 4, name: 'MÖBIUS INFINITY ∞', track: 'MOBIUS', illusion: 'INFINITY_TUBE', texture: 'HEX_MESH', twists: ['REVERSE'], primary: '#9D00FF', secondary: '#00E5FF', accent: '#76FF03', baseSpeed: 0.30 },
+        { stage: 5, name: 'MOIRÉ DUALITY', track: 'DUAL_RING', illusion: 'MOIRE_MATRIX', texture: 'INTERFERENCE_GRID', twists: ['RING_SWAP'], primary: '#00E5FF', secondary: '#FF007A', accent: '#FFFFFF', baseSpeed: 0.31 },
+        { stage: 6, name: 'HERMANN PHANTOM', track: 'HEXAPRISM', illusion: 'HERMANN_GRID', texture: 'HEX_MESH', twists: ['PHANTOM'], primary: '#FFAB00', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.33 },
+        { stage: 7, name: 'AMES PARADOX', track: 'STAR_WAVE', illusion: 'AMES_HALL', texture: 'VORONOI_SHARD', twists: ['REVERSE', 'TIME_SHEAR'], primary: '#00E676', secondary: '#E040FB', accent: '#00E5FF', baseSpeed: 0.34 },
+        { stage: 8, name: 'TROXLER ECLIPSE', track: 'SPIRAL', illusion: 'OUCHI_DRIFT', texture: 'SCANLINE_LATTICE', twists: ['TROXLER', 'REVERSE'], primary: '#FF3D00', secondary: '#00E5FF', accent: '#FFD700', baseSpeed: 0.36 },
+        { stage: 9, name: 'KALEIDO NEXUS', track: 'MOBIUS', illusion: 'KALEIDOSCOPE', texture: 'RADIAL_MANDALA', twists: ['KALEIDOSCOPE', 'PHANTOM'], primary: '#FF71CE', secondary: '#01CDFE', accent: '#05FFA1', baseSpeed: 0.37 },
+        { stage: 10, name: 'QUANTUM SINGULARITY', track: 'DUAL_RING', illusion: 'PRISM_VOID', texture: 'VORONOI_SHARD', twists: ['RING_SWAP', 'REVERSE', 'CHROMA_PULSE'], primary: '#00E5FF', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.39 },
+        { stage: 11, name: 'NEURAL TESSERACT', track: 'TESSERACT', illusion: 'PRISM_VOID', texture: 'HEX_MESH', twists: ['PHANTOM', 'TIME_SHEAR'], primary: '#00FFA3', secondary: '#7B2CBF', accent: '#FFD60A', baseSpeed: 0.40 },
+        { stage: 12, name: 'CHROMATIC LABYRINTH', track: 'STAR_WAVE', illusion: 'CAFE_WALL', texture: 'SCANLINE_LATTICE', twists: ['CHROMA_PULSE', 'KALEIDOSCOPE'], primary: '#FF2A85', secondary: '#00E5FF', accent: '#B5FF00', baseSpeed: 0.41 },
+        { stage: 13, name: 'GRAVITY PARADOX', track: 'SPIRAL', illusion: 'OUCHI_DRIFT', texture: 'VORONOI_SHARD', twists: ['REVERSE', 'TROXLER'], primary: '#FF9E00', secondary: '#3A86FF', accent: '#FF006E', baseSpeed: 0.42 },
+        { stage: 14, name: 'ETHER SINGULARITY ∞', track: 'MOBIUS', illusion: 'KALEIDOSCOPE', texture: 'RADIAL_MANDALA', twists: ['KALEIDOSCOPE', 'REVERSE', 'TIME_SHEAR'], primary: '#72EFDD', secondary: '#F72585', accent: '#B5179E', baseSpeed: 0.43 }
     ];
 
     const INF_PREFIXES = ['HYPER', 'QUANTUM', 'ASTRAL', 'OMEGA', 'CHRONO', 'PARADOX', 'NEURAL', 'VOID', 'PRISM', 'ZENITH', 'ETHER', 'SOLARIS'];
@@ -646,10 +653,11 @@
         if (stageNum <= SIGNATURE_STAGES.length) {
             return SIGNATURE_STAGES[stageNum - 1];
         }
-        // Deterministic procedural infinity generator for Stage 11 .. ∞
+        // Deterministic procedural infinity generator for Stage 15 .. ∞
         const seed = stageNum * 2654435761 >>> 0;
         const track = TRACKS[(stageNum + (seed % 7)) % TRACKS.length];
         const illusion = ILLUSIONS[(stageNum * 3 + ((seed >> 4) % 10)) % ILLUSIONS.length];
+        const texture = TEXTURES[(stageNum * 2 + ((seed >> 6) % TEXTURES.length)) % TEXTURES.length];
         const prefix = INF_PREFIXES[(stageNum + (seed % 11)) % INF_PREFIXES.length];
         const noun = INF_NOUNS[(stageNum * 2 + ((seed >> 8) % 9)) % INF_NOUNS.length];
 
@@ -667,14 +675,14 @@
         const primary = `hsl(${hue}, 100%, 56%)`;
         const secondary = `hsl(${(hue + 140) % 360}, 100%, 58%)`;
         const accent = `hsl(${(hue + 240) % 360}, 100%, 58%)`;
-        // Smooth asymptotic speed scaling so Stage 500 is still exciting and playable
-        const baseSpeed = 0.40 + 0.24 * (1 - Math.exp(-(stageNum - 10) * 0.08));
+        const baseSpeed = 0.43 + 0.22 * (1 - Math.exp(-(stageNum - 14) * 0.08));
 
         return {
             stage: stageNum,
             name: `${prefix} ${noun} ∞`,
             track,
             illusion,
+            texture,
             twists,
             primary,
             secondary,
@@ -875,7 +883,7 @@
 
     // ---------- Game State ----------
     const state = {
-        mode: 'ARCADE', // ARCADE | ZEN
+        mode: 'ARCADE', // ARCADE | CPU | ZEN
         selectedStartStage: 1,
         phase: 'START', // START | PLAYING | GAME_OVER
         score: 0,
@@ -892,12 +900,22 @@
         hitsInLevel: 0,
         hitsNeeded: 4,
 
-        // Orb & Gate kinematics
+        // Player Orb & Gate kinematics
         orbT: 0,
         orbDir: 1, // 1 or -1
         orbRing: 0, // 0 outer, 1 inner (for DUAL_RING)
         trail: [],
-        gates: [], // { t, ring, isDecoy, isPolarityFlip, width, pulse }
+        gates: [],
+
+        // CPU AI Rival kinematics
+        cpuT: 0.5,
+        cpuDir: 1,
+        cpuRing: 0,
+        cpuTrail: [],
+        cpuScore: 0,
+        cpuCombo: 0,
+        cpuCooldown: 0,
+        cpuGate: null, // dedicated CPU Phase Gate when in CPU mode
 
         // Camera & FX
         timeSec: 0,
@@ -947,6 +965,7 @@
     const elStagePill = document.getElementById('stagePill');
     const elStageFill = document.getElementById('stageFill');
     const elTwistPill = document.getElementById('twistPill');
+    const elCpuPill = document.getElementById('cpuPill');
     const elIllusionBadge = document.getElementById('illusionBadge');
     const startOverlay = document.getElementById('startOverlay');
     const gameOverOverlay = document.getElementById('gameOverOverlay');
@@ -964,8 +983,8 @@
         syncMuteIcon();
     });
 
-    // Populate Starting Stage selector chips (Stages 1..10 + Stage 15 Infinity)
-    const quickStages = [...SIGNATURE_STAGES.map(s => s.stage), 15, 25];
+    // Populate Starting Stage selector chips (Stages 1..14 + Infinity milestones)
+    const quickStages = [...SIGNATURE_STAGES.map(s => s.stage), 20, 30];
     quickStages.forEach(num => {
         const cfg = getStageConfig(num);
         const btn = document.createElement('button');
@@ -988,20 +1007,17 @@
         stageDrawer.classList.toggle('open');
     });
 
-    document.getElementById('modeArcadeBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        state.mode = 'ARCADE';
-        document.getElementById('modeArcadeBtn').classList.add('selected');
-        document.getElementById('modeZenBtn').classList.remove('selected');
+    function setModeUI(mode) {
+        state.mode = mode;
+        document.getElementById('modeArcadeBtn').classList.toggle('selected', mode === 'ARCADE');
+        document.getElementById('modeCpuBtn').classList.toggle('selected', mode === 'CPU');
+        document.getElementById('modeZenBtn').classList.toggle('selected', mode === 'ZEN');
         updateHud();
-    });
-    document.getElementById('modeZenBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        state.mode = 'ZEN';
-        document.getElementById('modeZenBtn').classList.add('selected');
-        document.getElementById('modeArcadeBtn').classList.remove('selected');
-        updateHud();
-    });
+    }
+
+    document.getElementById('modeArcadeBtn').addEventListener('click', (e) => { e.stopPropagation(); setModeUI('ARCADE'); });
+    document.getElementById('modeCpuBtn').addEventListener('click', (e) => { e.stopPropagation(); setModeUI('CPU'); });
+    document.getElementById('modeZenBtn').addEventListener('click', (e) => { e.stopPropagation(); setModeUI('ZEN'); });
 
     function updateHud() {
         const cfg = getStageConfig(state.phase === 'START' ? state.selectedStartStage : state.stage);
@@ -1033,7 +1049,14 @@
             elTwistPill.style.display = 'none';
         }
 
-        elIllusionBadge.textContent = `${cfg.illusion.replace('_', ' ')} • ${cfg.track.replace('_', ' ')}`;
+        if (state.mode === 'CPU') {
+            elCpuPill.style.display = 'inline-block';
+            elCpuPill.textContent = `🤖 CPU AI: ${state.cpuScore.toLocaleString()} (${state.score >= state.cpuScore ? 'LEADING' : 'TRAILING'})`;
+        } else {
+            elCpuPill.style.display = 'none';
+        }
+
+        elIllusionBadge.textContent = `${cfg.illusion.replace('_', ' ')} • ${cfg.texture ? cfg.texture.replace('_', ' ') : 'VOID'} • ${cfg.track.replace('_', ' ')}`;
         elIllusionBadge.style.color = cfg.primary;
         elIllusionBadge.style.borderColor = cfg.primary;
     }
@@ -1083,6 +1106,20 @@
         }
     }
 
+    function spawnCpuGate() {
+        const cfg = getStageConfig(state.stage);
+        const offset = 0.25 + Math.random() * 0.30;
+        const t = wrapT(state.cpuT + state.cpuDir * offset);
+        const nextRing = cfg.track === 'DUAL_RING' ? (state.cpuRing === 0 ? 1 : 0) : 0;
+        state.cpuGate = {
+            t,
+            ring: nextRing,
+            width: Math.max(0.055, 0.092 - state.stage * 0.0022),
+            entered: false,
+            targetOffset: (Math.random() - 0.5) * 0.04
+        };
+    }
+
     function startNewRun() {
         ensureAudio();
         state.phase = 'PLAYING';
@@ -1100,6 +1137,13 @@
         state.orbDir = 1;
         state.orbRing = 0;
         state.trail = [];
+        state.cpuT = 0.5;
+        state.cpuDir = -1;
+        state.cpuRing = 0;
+        state.cpuTrail = [];
+        state.cpuScore = 0;
+        state.cpuCombo = 0;
+        state.cpuCooldown = 0;
         state.particles = [];
         state.shockwaves = [];
         state.popups = [];
@@ -1108,6 +1152,7 @@
         state.portalFlash = 0.8;
 
         spawnNextGates();
+        if (state.mode === 'CPU') spawnCpuGate(); else state.cpuGate = null;
         startOverlay.classList.add('hidden');
         gameOverOverlay.classList.add('hidden');
         updateHud();
@@ -1162,6 +1207,13 @@
         return rotatePointToScreen(pt.x, pt.y);
     }
 
+    function getCpuScreenPos() {
+        const cfg = getStageConfig(state.stage);
+        const R = getCurrentRadius();
+        const pt = evaluateTrackPoint(cfg.track, state.cpuT, R, state.cpuRing, state.timeSec);
+        return rotatePointToScreen(pt.x, pt.y);
+    }
+
     function rotatePointToScreen(lx, ly) {
         const rad = (state.camRot * Math.PI) / 180;
         const c = Math.cos(rad);
@@ -1205,8 +1257,12 @@
             isNewBest = true;
         }
 
-        document.getElementById('goScore').textContent = state.score.toLocaleString();
-        document.getElementById('goStage').textContent = `STAGE ${state.stage} (LV.${state.levelInStage})`;
+        document.getElementById('goScore').textContent = state.mode === 'CPU'
+            ? `${state.score.toLocaleString()} vs ${state.cpuScore.toLocaleString()}`
+            : state.score.toLocaleString();
+        document.getElementById('goStage').textContent = state.mode === 'CPU'
+            ? (state.score >= state.cpuScore ? `STAGE ${state.stage} • YOU WIN!` : `STAGE ${state.stage} • CPU WINS`)
+            : `STAGE ${state.stage} (LV.${state.levelInStage})`;
         document.getElementById('goTaps').textContent = `${state.perfectTaps} / ${state.taps}`;
         document.getElementById('goBest').textContent = state.bestScore.toLocaleString();
         document.getElementById('newRecordBadge').style.display = isNewBest ? 'block' : 'none';
@@ -1336,6 +1392,101 @@
             }
         }
     });
+
+    // ---------- Procedural Optical Texture Overlay ----------
+    function drawOpticalTexture(cfg, cx, cy, R) {
+        const t = state.timeSec;
+        const tex = cfg.texture || 'RADIAL_MANDALA';
+        ctx.save();
+        switch (tex) {
+            case 'SCANLINE_LATTICE': {
+                ctx.fillStyle = cfg.primary;
+                ctx.globalAlpha = 0.045;
+                const offset = (t * 28) % 10;
+                for (let y = offset; y < H; y += 10) {
+                    ctx.fillRect(0, y, W, 2);
+                }
+                ctx.fillStyle = cfg.secondary;
+                ctx.globalAlpha = 0.03;
+                for (let x = offset; x < W; x += 28) {
+                    ctx.fillRect(x, 0, 1.5, H);
+                }
+                break;
+            }
+            case 'HEX_MESH': {
+                const size = 46;
+                const h = size * Math.sqrt(3) / 2;
+                ctx.strokeStyle = cfg.primary;
+                ctx.globalAlpha = 0.075;
+                ctx.lineWidth = 1.2;
+                const shift = Math.sin(t * 0.6) * 14;
+                for (let row = -1; row < H / h + 2; row++) {
+                    for (let col = -1; col < W / (size * 1.5) + 2; col++) {
+                        const hx = col * size * 1.5 + shift;
+                        const hy = row * h + (col % 2 === 0 ? 0 : h / 2);
+                        ctx.beginPath();
+                        for (let k = 0; k < 6; k++) {
+                            const a = (Math.PI / 3) * k;
+                            const px = hx + Math.cos(a) * (size * 0.48);
+                            const py = hy + Math.sin(a) * (size * 0.48);
+                            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                        }
+                        ctx.closePath();
+                        ctx.stroke();
+                    }
+                }
+                break;
+            }
+            case 'VORONOI_SHARD': {
+                ctx.translate(cx, cy);
+                ctx.rotate(t * 0.08);
+                ctx.strokeStyle = cfg.accent;
+                ctx.globalAlpha = 0.085;
+                ctx.lineWidth = 1.4;
+                for (let i = 0; i < 18; i++) {
+                    const a = (Math.PI * 2 * i) / 18;
+                    const r1 = R * (0.35 + 0.25 * Math.sin(t + i));
+                    const r2 = Math.max(W, H) * 0.75;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+                    ctx.lineTo(Math.cos(a + 0.28) * r2, Math.sin(a + 0.28) * r2);
+                    ctx.stroke();
+                }
+                break;
+            }
+            case 'INTERFERENCE_GRID': {
+                ctx.translate(cx, cy);
+                const step = 42;
+                const span = Math.max(W, H) * 0.8;
+                ctx.strokeStyle = cfg.secondary;
+                ctx.globalAlpha = 0.06;
+                ctx.lineWidth = 1.2;
+                ctx.rotate(0.18 * Math.sin(t * 0.7));
+                for (let x = -span; x <= span; x += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, -span);
+                    ctx.lineTo(x + Math.sin(t + x * 0.01) * 18, span);
+                    ctx.stroke();
+                }
+                break;
+            }
+            default: {
+                // RADIAL_MANDALA
+                ctx.translate(cx, cy);
+                ctx.rotate(-t * 0.12);
+                ctx.strokeStyle = cfg.primary;
+                ctx.globalAlpha = 0.07;
+                ctx.lineWidth = 1.3;
+                for (let ring = 1; ring <= 6; ring++) {
+                    const rad = R * (0.45 + ring * 0.32);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+        }
+        ctx.restore();
+    }
 
     // ---------- Optical Illusion Backdrop Renderers ----------
     function drawIllusionBackdrop(cfg, cx, cy, R) {
@@ -1708,9 +1859,54 @@
                         damageOrResetCombo('MISSED GATE!');
                     }
                 }
+
+                // CPU AI Rival logic
+                if (state.mode === 'CPU') {
+                    const cpuSpeed = speed * (0.94 + Math.min(0.14, state.stage * 0.008));
+                    state.cpuT = wrapT(state.cpuT + state.cpuDir * cpuSpeed * dt);
+                    if (!state.cpuGate) spawnCpuGate();
+                    const cg = state.cpuGate;
+                    if (cg) {
+                        const cDist = angularDist(state.cpuT, wrapT(cg.t + cg.targetOffset));
+                        if (cDist <= cg.width * 0.45 && state.cpuCooldown <= 0) {
+                            const aiSkill = Math.min(0.95, 0.72 + state.stage * 0.018);
+                            const hit = Math.random() < aiSkill;
+                            const cpuPos = getCpuScreenPos();
+                            if (hit) {
+                                state.cpuCombo++;
+                                const cpuMult = Math.min(12, 1 + Math.floor(state.cpuCombo / 3));
+                                const pts = 85 * cpuMult;
+                                state.cpuScore += pts;
+                                if (cfg.twists.includes('REVERSE') && Math.random() < 0.45) state.cpuDir *= -1;
+                                if (cfg.track === 'DUAL_RING') state.cpuRing = cg.ring;
+                                spawnBurst(cpuPos.x, cpuPos.y, '#FFAB00', 14, 0.85);
+                                state.shockwaves.push({ x: cpuPos.x, y: cpuPos.y, r: 6, maxR: 110, a: 0.75, color: '#FFAB00', line: 3 });
+                                addPopup(cpuPos.x, cpuPos.y - 20, `CPU +${pts}`, '#FFAB00');
+                            } else {
+                                state.cpuCombo = 0;
+                                addPopup(cpuPos.x, cpuPos.y - 20, 'CPU MISS!', '#FF5252');
+                            }
+                            state.cpuCooldown = 0.25;
+                            spawnCpuGate();
+                            updateHud();
+                        }
+                    }
+                    state.cpuCooldown = Math.max(0, state.cpuCooldown - dt);
+                    const cpuPos = getCpuScreenPos();
+                    state.cpuTrail.push({ x: cpuPos.x, y: cpuPos.y, life: 1 });
+                    if (state.cpuTrail.length > 22) state.cpuTrail.shift();
+                    state.cpuTrail.forEach(tr => { tr.life -= dt * 2.8; });
+                }
             } else {
                 // Idle hypnotic showcase orbit on Start / Game Over
                 state.orbT = wrapT(state.orbT + 0.16 * dt);
+                if (state.mode === 'CPU') {
+                    state.cpuT = wrapT(state.cpuT - 0.14 * dt);
+                    const cpuPos = getCpuScreenPos();
+                    state.cpuTrail.push({ x: cpuPos.x, y: cpuPos.y, life: 1 });
+                    if (state.cpuTrail.length > 20) state.cpuTrail.shift();
+                    state.cpuTrail.forEach(tr => { tr.life -= dt * 2.6; });
+                }
             }
 
             // Record screen-space plasma ribbon trail
@@ -1797,8 +1993,29 @@
         });
         ctx.globalAlpha = 1;
 
-        // Optical Illusion Field
+        // Optical Texture + Optical Illusion Field
+        drawOpticalTexture(cfg, cx, cy, R);
         drawIllusionBackdrop(cfg, cx, cy, R);
+
+        // Hyperspace Speed Streaks on High Combo (>= 4x)
+        if (state.multiplier >= 4) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            const streakCount = Math.min(28, state.multiplier * 2);
+            for (let i = 0; i < streakCount; i++) {
+                const a = (Math.PI * 2 * i) / streakCount + state.timeSec * 0.5;
+                const inner = R * 1.25;
+                const outer = R * (1.55 + 0.3 * Math.sin(state.timeSec * 8 + i));
+                ctx.strokeStyle = i % 2 === 0 ? cfg.primary : cfg.accent;
+                ctx.globalAlpha = 0.2;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+                ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
 
         // Chromatic RGB Split Pass on Track during tap/warp flash
         if (state.chromaFlash > 0.04) {
@@ -1841,6 +2058,53 @@
         ctx.beginPath();
         ctx.arc(orbPos.x, orbPos.y, 10, 0, Math.PI * 2);
         ctx.fill();
+
+        // CPU AI Rival Orb, Trail & Quantum Tether (in VS CPU AI mode)
+        if (state.mode === 'CPU') {
+            for (let i = 1; i < state.cpuTrail.length; i++) {
+                const a = state.cpuTrail[i - 1];
+                const b = state.cpuTrail[i];
+                if (b.life <= 0) continue;
+                ctx.strokeStyle = '#FFAB00';
+                ctx.globalAlpha = Math.max(0, b.life * 0.55);
+                ctx.lineWidth = 10 * (i / state.cpuTrail.length);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+
+            const cpuPos = getCpuScreenPos();
+            const gap = Math.hypot(cpuPos.x - orbPos.x, cpuPos.y - orbPos.y);
+            if (gap < R * 1.1) {
+                ctx.strokeStyle = '#FFAB00';
+                ctx.globalAlpha = (1 - gap / (R * 1.1)) * 0.55;
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(orbPos.x, orbPos.y);
+                ctx.lineTo(cpuPos.x, cpuPos.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.globalAlpha = 1;
+            }
+
+            const cpuHalo = ctx.createRadialGradient(cpuPos.x, cpuPos.y, 2, cpuPos.x, cpuPos.y, 34);
+            cpuHalo.addColorStop(0, '#FFD54F');
+            cpuHalo.addColorStop(0.5, '#FF3D00');
+            cpuHalo.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = cpuHalo;
+            ctx.beginPath();
+            ctx.arc(cpuPos.x, cpuPos.y, 34, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#FFF3E0';
+            ctx.beginPath();
+            ctx.arc(cpuPos.x, cpuPos.y, 9, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
         // Shockwaves
         state.shockwaves.forEach(s => {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Replay
@@ -28,6 +29,7 @@ fun GameOverScreen(
     uiState: MindBendUiState,
     onPlayAgain: () -> Unit,
     onOpenGallery: () -> Unit,
+    onOpenPlayGames: () -> Unit,
     onBackHome: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -108,8 +110,19 @@ fun GameOverScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    SummaryRow("FINAL SCORE", "${uiState.score}", Color.White)
-                    SummaryRow("STAGE REACHED", "STAGE ${uiState.stage} (BEST: ${uiState.highestStage})", secondary)
+                    SummaryRow(
+                        label = if (uiState.gameMode == com.mindbend.optical.game.model.GameMode.VS_CPU_AI) "SCORE (YOU vs CPU)" else "FINAL SCORE",
+                        value = if (uiState.gameMode == com.mindbend.optical.game.model.GameMode.VS_CPU_AI) "${uiState.score} vs ${uiState.cpuScore}" else "${uiState.score}",
+                        valueColor = Color.White
+                    )
+                    SummaryRow(
+                        label = "STAGE REACHED",
+                        value = if (uiState.gameMode == com.mindbend.optical.game.model.GameMode.VS_CPU_AI) {
+                            val verdict = if (uiState.score >= uiState.cpuScore) "YOU WIN!" else "CPU WINS"
+                            "STG ${uiState.stage} • $verdict"
+                        } else "STAGE ${uiState.stage} (BEST: ${uiState.highestStage})",
+                        valueColor = secondary
+                    )
                     SummaryRow("PERFECT / TAPS", "${uiState.perfectCount} / ${uiState.tapCount}", accent)
                     SummaryRow("BEST SCORE", "${uiState.highScore}", primary)
                 }
@@ -158,6 +171,17 @@ fun GameOverScreen(
                     }
 
                     OutlinedButton(
+                        onClick = onOpenPlayGames,
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.2.dp, accent.copy(alpha = 0.65f)),
+                        modifier = Modifier.weight(1f).height(46.dp)
+                    ) {
+                        Icon(Icons.Default.EmojiEvents, contentDescription = "Leaderboard", tint = accent, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("RANK", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+
+                    OutlinedButton(
                         onClick = onBackHome,
                         shape = RoundedCornerShape(20.dp),
                         border = BorderStroke(1.2.dp, secondary.copy(alpha = 0.6f)),
@@ -165,7 +189,7 @@ fun GameOverScreen(
                     ) {
                         Icon(Icons.Default.Home, contentDescription = "Home", tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("MENU", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("MENU", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }

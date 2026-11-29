@@ -18,10 +18,12 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import com.mindbend.optical.game.model.GameEngine
+import com.mindbend.optical.game.model.GameMode
 import com.mindbend.optical.game.model.GameState
 import com.mindbend.optical.game.model.MindBendTwist
 import com.mindbend.optical.game.model.MindBendUiState
 import com.mindbend.optical.game.model.OpticalIllusionType
+import com.mindbend.optical.game.model.OpticalTexture
 import com.mindbend.optical.game.model.TrackGeometry
 import kotlin.math.PI
 import kotlin.math.cos
@@ -29,6 +31,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 @Composable
@@ -95,6 +98,25 @@ fun OpticalIllusionCanvas(
             }
 
             val trackRadius = size.minDimension * 0.30f
+
+            // 2b. Procedural Optical Texture Overlay
+            drawOpticalTexture(center, trackRadius, uiState, primary, secondary, accent)
+
+            // 2c. Hyperspace Speed Streaks at high combo
+            if (uiState.multiplier >= 4) {
+                val count = min(26, uiState.multiplier * 2)
+                for (i in 0 until count) {
+                    val a = (2.0 * PI * i / count) + uiState.timeSec * 0.5
+                    val inner = trackRadius * 1.25f
+                    val outer = trackRadius * (1.55f + 0.3f * sin((uiState.timeSec * 8f + i).toDouble()).toFloat())
+                    drawLine(
+                        color = (if (i % 2 == 0) primary else accent).copy(alpha = 0.22f),
+                        start = Offset(center.x + cos(a).toFloat() * inner, center.y + sin(a).toFloat() * inner),
+                        end = Offset(center.x + cos(a).toFloat() * outer, center.y + sin(a).toFloat() * outer),
+                        strokeWidth = 2.5f
+                    )
+                }
+            }
 
             // 3. Chromatic RGB Split Pass on Track
             if (uiState.chromaFlash > 0.04f) {
@@ -175,9 +197,24 @@ private fun DrawScope.drawTrackAndGates(
         }
 
         if (!isGhostPass) {
-            // Phase Gates
-            if (uiState.gameState == GameState.PLAYING) {
-                for (g in uiState.gates) {
+            // Phase Gates (plus preview gates on START so live game is visible immediately)
+            val gatesToDraw = if (uiState.gameState == GameState.PLAYING) {
+                uiState.gates
+            } else if (uiState.gameState == GameState.START) {
+                listOf(
+                    com.mindbend.optical.game.model.PhaseGate(0.25f, 0, isDecoy = false, isPolarityFlip = false, width = 0.085f),
+                    com.mindbend.optical.game.model.PhaseGate(
+                        0.75f,
+                        if (cfg.track == TrackGeometry.DUAL_RING) 1 else 0,
+                        isDecoy = false,
+                        isPolarityFlip = cfg.twists.contains(MindBendTwist.REVERSE),
+                        width = 0.085f
+                    )
+                )
+            } else emptyList()
+
+            if (gatesToDraw.isNotEmpty()) {
+                for (g in gatesToDraw) {
                     val gatePath = Path()
                     val samples = 14
                     for (i in 0..samples) {
@@ -259,6 +296,134 @@ private fun DrawScope.drawTrackAndGates(
                 center = orbPos
             )
             drawCircle(color = Color.White, radius = 14f, center = orbPos)
+
+            // CPU AI Rival Orb, Plasma Trail & Quantum Energy Tether
+            if (uiState.gameMode == GameMode.VS_CPU_AI) {
+                val cpuTrailPts = uiState.cpuTrail
+                if (cpuTrailPts.size > 1) {
+                    for (i in 1 until cpuTrailPts.size) {
+                        val prev = cpuTrailPts[i - 1]
+                        val curr = cpuTrailPts[i]
+                        if (curr.life <= 0f) continue
+                        val p1 = GameEngine.evaluateTrackPoint(cfg.track, prev.t, trackRadius, prev.ring, uiState.timeSec)
+                        val p2 = GameEngine.evaluateTrackPoint(cfg.track, curr.t, trackRadius, curr.ring, uiState.timeSec)
+                        if (hypot((p2.x - p1.x).toDouble(), (p2.y - p1.y).toDouble()) < trackRadius * 0.8f) {
+                            drawLine(
+                                color = Color(0xFFFFAB00).copy(alpha = (curr.life * 0.55f).coerceIn(0f, 1f)),
+                                start = p1,
+                                end = p2,
+                                strokeWidth = 12f * (i.toFloat() / cpuTrailPts.size),
+                                cap = StrokeCap.Round
+                            )
+                        }
+                    }
+                }
+
+                val cpuPos = GameEngine.evaluateTrackPoint(cfg.track, uiState.cpuT, trackRadius, uiState.cpuRing, uiState.timeSec)
+                val gap = hypot((cpuPos.x - orbPos.x).toDouble(), (cpuPos.y - orbPos.y).toDouble()).toFloat()
+                if (gap < trackRadius * 1.15f) {
+                    drawLine(
+                        color = Color(0xFFFFAB00).copy(alpha = ((1f - gap / (trackRadius * 1.15f)) * 0.6f).coerceIn(0f, 1f)),
+                        start = orbPos,
+                        end = cpuPos,
+                        strokeWidth = 3.5f,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                    )
+                }
+
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFFFFD54F), Color(0xFFFF3D00).copy(alpha = 0.7f), Color.Transparent),
+                        center = cpuPos,
+                        radius = 44f
+                    ),
+                    radius = 44f,
+                    center = cpuPos
+                )
+                drawCircle(color = Color(0xFFFFF3E0), radius = 12f, center = cpuPos)
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawOpticalTexture(
+    center: Offset,
+    trackRadius: Float,
+    uiState: MindBendUiState,
+    primary: Color,
+    secondary: Color,
+    accent: Color
+) {
+    val t = uiState.timeSec
+    when (uiState.stageConfig.texture) {
+        OpticalTexture.SCANLINE_LATTICE -> {
+            val offset = (t * 36f) % 14f
+            var y = offset
+            while (y < size.height) {
+                drawLine(primary.copy(alpha = 0.055f), Offset(0f, y), Offset(size.width, y), strokeWidth = 2f)
+                y += 14f
+            }
+        }
+        OpticalTexture.HEX_MESH -> {
+            val hexR = 38f
+            val h = hexR * sqrt(3f)
+            val shift = sin((t * 0.6f).toDouble()).toFloat() * 18f
+            var col = -1
+            var x = -hexR
+            while (x < size.width + hexR) {
+                var y = if (col % 2 == 0) 0f else h * 0.5f
+                while (y < size.height + h) {
+                    val path = Path()
+                    for (k in 0 until 6) {
+                        val a = (PI / 3.0) * k
+                        val px = x + shift + cos(a).toFloat() * (hexR * 0.6f)
+                        val py = y + sin(a).toFloat() * (hexR * 0.6f)
+                        if (k == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                    }
+                    path.close()
+                    drawPath(path, primary.copy(alpha = 0.08f), style = Stroke(width = 1.5f))
+                    y += h
+                }
+                x += hexR * 1.5f
+                col++
+            }
+        }
+        OpticalTexture.VORONOI_SHARD -> {
+            rotate(degrees = (t * 6f) % 360f, pivot = center) {
+                val maxR = max(size.width, size.height) * 0.78f
+                for (i in 0 until 18) {
+                    val a = (2.0 * PI * i) / 18.0
+                    val r1 = trackRadius * (0.35f + 0.25f * sin((t + i).toDouble()).toFloat())
+                    drawLine(
+                        color = accent.copy(alpha = 0.09f),
+                        start = Offset(center.x + cos(a).toFloat() * r1, center.y + sin(a).toFloat() * r1),
+                        end = Offset(center.x + cos(a + 0.28).toFloat() * maxR, center.y + sin(a + 0.28).toFloat() * maxR),
+                        strokeWidth = 2f
+                    )
+                }
+            }
+        }
+        OpticalTexture.INTERFERENCE_GRID -> {
+            rotate(degrees = sin((t * 0.7f).toDouble()).toFloat() * 10f, pivot = center) {
+                val span = max(size.width, size.height) * 0.85f
+                var x = -span
+                while (x <= span) {
+                    val wave = sin((t + x * 0.01f).toDouble()).toFloat() * 22f
+                    drawLine(
+                        color = secondary.copy(alpha = 0.07f),
+                        start = Offset(center.x + x, center.y - span),
+                        end = Offset(center.x + x + wave, center.y + span),
+                        strokeWidth = 1.5f
+                    )
+                    x += 52f
+                }
+            }
+        }
+        OpticalTexture.RADIAL_MANDALA -> {
+            for (ring in 1..6) {
+                val rad = trackRadius * (0.45f + ring * 0.32f)
+                drawCircle(primary.copy(alpha = 0.08f), radius = rad, center = center, style = Stroke(width = 1.5f))
+            }
         }
     }
 }

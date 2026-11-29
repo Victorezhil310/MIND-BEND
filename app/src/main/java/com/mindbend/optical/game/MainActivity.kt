@@ -12,21 +12,40 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import com.mindbend.optical.game.model.GameEngine
 import com.mindbend.optical.game.model.GameState
+import com.mindbend.optical.game.services.PlatformServices
 import com.mindbend.optical.game.ui.*
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var gameEngine: GameEngine
+    private lateinit var platformServices: PlatformServices
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         gameEngine = GameEngine(applicationContext)
+        platformServices = PlatformServices(applicationContext).also {
+            it.initializeAll(this)
+        }
 
         setContent {
             MindBendTheme {
                 val uiState by gameEngine.uiState.collectAsState()
+                val isPlayGamesAuthed by platformServices.isPlayGamesAuthenticated.collectAsState()
+                val playGamesName by platformServices.playGamesPlayerName.collectAsState()
                 var showGallery by remember { mutableStateOf(false) }
+
+                // Log Firebase Analytics on Game Over transition
+                LaunchedEffect(uiState.gameState) {
+                    if (uiState.gameState == GameState.GAME_OVER) {
+                        platformServices.logRunEnd(
+                            score = uiState.score,
+                            stage = uiState.stage,
+                            taps = uiState.tapCount,
+                            perfectTaps = uiState.perfectCount
+                        )
+                    }
+                }
 
                 // Frame loop for smooth 60fps canvas animation & perceptual physics
                 LaunchedEffect(Unit) {
@@ -72,11 +91,20 @@ class MainActivity : ComponentActivity() {
                             GameState.START -> {
                                 StartScreen(
                                     uiState = uiState,
-                                    onStartGame = { gameEngine.startGame() },
+                                    isPlayGamesAuthed = isPlayGamesAuthed,
+                                    playGamesName = playGamesName,
+                                    onStartGame = {
+                                        platformServices.logRunStart(
+                                            mode = uiState.gameMode.name,
+                                            startStage = uiState.selectedStartStage
+                                        )
+                                        gameEngine.startGame()
+                                    },
                                     onSelectMode = { gameEngine.setGameMode(it) },
                                     onSelectStartStage = { gameEngine.selectStartingStage(it) },
                                     onSelectPalette = { gameEngine.selectPalette(it) },
-                                    onToggleMute = { gameEngine.toggleToneMute() }
+                                    onToggleMute = { gameEngine.toggleToneMute() },
+                                    onOpenPlayGames = { platformServices.openPlayGamesLeaderboards(this@MainActivity) }
                                 )
                             }
                             GameState.PLAYING -> {
@@ -88,8 +116,15 @@ class MainActivity : ComponentActivity() {
                             GameState.GAME_OVER -> {
                                 GameOverScreen(
                                     uiState = uiState,
-                                    onPlayAgain = { gameEngine.startGame() },
+                                    onPlayAgain = {
+                                        platformServices.logRunStart(
+                                            mode = uiState.gameMode.name,
+                                            startStage = uiState.selectedStartStage
+                                        )
+                                        gameEngine.startGame()
+                                    },
                                     onOpenGallery = { showGallery = true },
+                                    onOpenPlayGames = { platformServices.openPlayGamesLeaderboards(this@MainActivity) },
                                     onBackHome = { gameEngine.returnToStart() }
                                 )
                             }

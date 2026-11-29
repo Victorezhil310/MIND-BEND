@@ -175,9 +175,29 @@ fun GameScreen(
                     )
                 }
             }
+
+            if (uiState.gameMode == GameMode.VS_CPU_AI) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFFFFAB00).copy(alpha = 0.22f))
+                        .border(1.dp, Color(0xFFFFAB00).copy(alpha = 0.75f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 3.dp)
+                ) {
+                    val status = if (uiState.score >= uiState.cpuScore) "LEADING" else "TRAILING"
+                    Text(
+                        text = "CPU AI: ${uiState.cpuScore} • $status",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFFFFE082),
+                        letterSpacing = 1.sp
+                    )
+                }
+            }
         }
 
-        // Bottom Illusion & Track Badge
+        // Bottom Illusion, Texture & Track Badge
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -188,11 +208,11 @@ fun GameScreen(
                 .padding(horizontal = 16.dp, vertical = 6.dp)
         ) {
             Text(
-                text = "${cfg.illusion.title.uppercase()} • ${cfg.track.label}",
-                fontSize = 11.sp,
+                text = "${cfg.illusion.title.uppercase()} • ${cfg.texture.label} • ${cfg.track.label}",
+                fontSize = 10.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = primary,
-                letterSpacing = 1.3.sp
+                letterSpacing = 1.2.sp
             )
         }
     }

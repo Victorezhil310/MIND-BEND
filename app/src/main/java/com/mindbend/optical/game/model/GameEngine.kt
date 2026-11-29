@@ -68,6 +68,13 @@ data class PhaseGate(
     var entered: Boolean = false
 )
 
+data class CpuGate(
+    val t: Float,
+    val ring: Int,
+    val width: Float,
+    val targetOffset: Float
+)
+
 data class WarpStar(
     val angle: Float,
     var dist: Float,
@@ -106,6 +113,12 @@ data class MindBendUiState(
     val orbRing: Int = 0,
     val trail: List<TrailPoint> = emptyList(),
     val gates: List<PhaseGate> = emptyList(),
+    val cpuT: Float = 0.5f,
+    val cpuDir: Int = -1,
+    val cpuRing: Int = 0,
+    val cpuTrail: List<TrailPoint> = emptyList(),
+    val cpuScore: Int = 0,
+    val cpuCombo: Int = 0,
     val colorPalette: ColorPalette = ColorPalette.NEON_CYBER,
     val useCustomPalette: Boolean = false,
     val customIllusionOverride: OpticalIllusionType? = null,
@@ -134,6 +147,9 @@ class GameEngine(private val context: Context) {
     private val activeShockwaves = mutableListOf<Shockwave>()
     private val activePopups = mutableListOf<FloatingPopup>()
     private val activeTrail = mutableListOf<TrailPoint>()
+    private val activeCpuTrail = mutableListOf<TrailPoint>()
+    private var cpuGate: CpuGate? = null
+    private var cpuCooldownSec = 0f
     private val activeStars = List(75) {
         WarpStar(
             angle = Random.nextFloat() * 2f * PI.toFloat(),
@@ -211,6 +227,8 @@ class GameEngine(private val context: Context) {
         activeShockwaves.clear()
         activePopups.clear()
         activeTrail.clear()
+        activeCpuTrail.clear()
+        cpuCooldownSec = 0f
 
         val startStage = cur.selectedStartStage
         var cfg = StageGenerator.getStageConfig(startStage)
@@ -225,6 +243,7 @@ class GameEngine(private val context: Context) {
 
         val initOrbT = 0f
         val initGates = spawnNextGates(startStage, initOrbT, 1, 0, cfg)
+        cpuGate = if (cur.gameMode == GameMode.VS_CPU_AI) spawnCpuGate(startStage, 0.5f, -1, 0, cfg) else null
 
         _uiState.value = cur.copy(
             gameState = GameState.PLAYING,
@@ -244,6 +263,12 @@ class GameEngine(private val context: Context) {
             orbRing = 0,
             trail = emptyList(),
             gates = initGates,
+            cpuT = 0.5f,
+            cpuDir = -1,
+            cpuRing = 0,
+            cpuTrail = emptyList(),
+            cpuScore = 0,
+            cpuCombo = 0,
             tapFeedback = TapFeedback.NONE,
             cameraAngleDeg = 0f,
             cameraScale = 1.1f,
@@ -332,10 +357,20 @@ class GameEngine(private val context: Context) {
             if (activeTrail.size > 24) activeTrail.removeAt(0)
             activeTrail.forEach { it.life = (it.life - dt * 2.6f).coerceAtLeast(0f) }
 
+            var idleCpuT = state.cpuT
+            if (state.gameMode == GameMode.VS_CPU_AI) {
+                idleCpuT = wrapT(state.cpuT - 0.14f * dt)
+                activeCpuTrail.add(TrailPoint(idleCpuT, state.cpuRing, 1f))
+                if (activeCpuTrail.size > 20) activeCpuTrail.removeAt(0)
+                activeCpuTrail.forEach { it.life = (it.life - dt * 2.6f).coerceAtLeast(0f) }
+            }
+
             _uiState.value = state.copy(
                 timeSec = newTime,
                 orbT = idleOrbT,
                 trail = activeTrail.toList(),
+                cpuT = idleCpuT,
+                cpuTrail = activeCpuTrail.toList(),
                 cameraAngleDeg = camAngle,
                 cameraScale = camScale,
                 chromaFlash = newChroma,
@@ -372,10 +407,60 @@ class GameEngine(private val context: Context) {
             }
         }
 
+        // CPU AI Rival logic
+        var newCpuT = state.cpuT
+        var newCpuDir = state.cpuDir
+        var newCpuRing = state.cpuRing
+        var newCpuScore = state.cpuScore
+        var newCpuCombo = state.cpuCombo
+        if (state.gameMode == GameMode.VS_CPU_AI) {
+            val cpuSpeed = speed * (0.94f + min(0.14f, state.stage * 0.008f))
+            newCpuT = wrapT(state.cpuT + state.cpuDir * cpuSpeed * dt)
+            cpuCooldownSec = (cpuCooldownSec - dt).coerceAtLeast(0f)
+
+            val cg = cpuGate ?: spawnCpuGate(state.stage, newCpuT, newCpuDir, newCpuRing, cfg).also { cpuGate = it }
+            val cDist = angularDist(newCpuT, wrapT(cg.t + cg.targetOffset))
+            if (cDist <= cg.width * 0.45f && cpuCooldownSec <= 0f) {
+                val aiSkill = min(0.95f, 0.72f + state.stage * 0.018f)
+                val hit = Random.nextFloat() < aiSkill
+                val cpuNorm = evaluateNormalizedOrbScreenOffset(cfg.track, newCpuT, newCpuRing, newTime, camAngle, camScale)
+                if (hit) {
+                    newCpuCombo++
+                    val cpuMult = (1 + newCpuCombo / 3).coerceAtMost(12)
+                    val pts = 85 * cpuMult
+                    newCpuScore += pts
+                    if (cfg.twists.contains(MindBendTwist.REVERSE) && Random.nextFloat() < 0.45f) {
+                        newCpuDir *= -1
+                    }
+                    if (cfg.track == TrackGeometry.DUAL_RING) {
+                        newCpuRing = cg.ring
+                    }
+                    spawnBurst(cpuNorm.x, cpuNorm.y, Color(0xFFFFAB00), 14)
+                    activeShockwaves.add(Shockwave(cpuNorm.x, cpuNorm.y, 8f, 120f, strokeWidth = 3.5f, color = Color(0xFFFFAB00)))
+                    activePopups.add(FloatingPopup(cpuNorm.x, cpuNorm.y - 0.03f, "CPU +$pts", Color(0xFFFFAB00)))
+                } else {
+                    newCpuCombo = 0
+                    activePopups.add(FloatingPopup(cpuNorm.x, cpuNorm.y - 0.03f, "CPU MISS!", Color(0xFFFF5252)))
+                }
+                cpuCooldownSec = 0.25f
+                cpuGate = spawnCpuGate(state.stage, newCpuT, newCpuDir, newCpuRing, cfg)
+            }
+
+            activeCpuTrail.add(TrailPoint(newCpuT, newCpuRing, 1f))
+            if (activeCpuTrail.size > 22) activeCpuTrail.removeAt(0)
+            activeCpuTrail.forEach { it.life = (it.life - dt * 2.8f).coerceAtLeast(0f) }
+        }
+
         _uiState.value = state.copy(
             timeSec = newTime,
             orbT = newOrbT,
             trail = activeTrail.toList(),
+            cpuT = newCpuT,
+            cpuDir = newCpuDir,
+            cpuRing = newCpuRing,
+            cpuTrail = activeCpuTrail.toList(),
+            cpuScore = newCpuScore,
+            cpuCombo = newCpuCombo,
             cameraAngleDeg = camAngle,
             cameraScale = camScale,
             chromaFlash = newChroma,
@@ -643,6 +728,20 @@ class GameEngine(private val context: Context) {
             )
         }
         return list
+    }
+
+    private fun spawnCpuGate(
+        stage: Int,
+        cpuT: Float,
+        cpuDir: Int,
+        cpuRing: Int,
+        cfg: StageConfig
+    ): CpuGate {
+        val offset = 0.25f + Random.nextFloat() * 0.30f
+        val t = wrapT(cpuT + cpuDir * offset)
+        val width = (0.095f - stage * 0.002f).coerceAtLeast(0.058f)
+        val nextRing = if (cfg.track == TrackGeometry.DUAL_RING) (if (cpuRing == 0) 1 else 0) else 0
+        return CpuGate(t = t, ring = nextRing, width = width, targetOffset = (Random.nextFloat() - 0.5f) * 0.04f)
     }
 
     private fun spawnBurst(nx: Float, ny: Float, color: Color, count: Int) {

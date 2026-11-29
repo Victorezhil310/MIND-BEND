@@ -24,8 +24,8 @@ android {
         applicationId = "com.mindbend.optical.game"
         minSdk = 24
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.0.8"
+        versionCode = 10
+        versionName = "1.0.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -94,4 +94,7 @@ dependencies {
 
     // Google Mobile Ads SDK (AdMob)
     implementation("com.google.android.gms:play-services-ads:23.1.0")
+
+    // Google Play Games Services v2 SDK
+    implementation("com.google.android.gms:play-services-games-v2:20.1.2")
 }

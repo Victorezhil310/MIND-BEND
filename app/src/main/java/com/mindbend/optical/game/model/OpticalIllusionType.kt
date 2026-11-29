@@ -4,8 +4,9 @@ import androidx.compose.ui.graphics.Color
 import kotlin.math.exp
 
 enum class GameMode(val title: String, val subtitle: String) {
-    INFINITY_ODYSSEY("INFINITY ODYSSEY", "3 Shields • Escalating Twists"),
-    PURE_ZEN("PURE ZEN ∞", "No Game Over • Endless Flow")
+    INFINITY_ODYSSEY("INFINITY", "3 Shields • Escalating Twists"),
+    VS_CPU_AI("VS CPU AI", "Race Rival AI • Neural Duel"),
+    PURE_ZEN("ZEN ∞", "No Game Over • Endless Flow")
 }
 
 enum class TrackGeometry(val label: String) {
@@ -17,6 +18,14 @@ enum class TrackGeometry(val label: String) {
     HEXAPRISM("HEXAPRISM"),
     STAR_WAVE("STAR WAVE"),
     SPIRAL("VORTEX SPIRAL")
+}
+
+enum class OpticalTexture(val label: String) {
+    RADIAL_MANDALA("MANDALA"),
+    SCANLINE_LATTICE("SCANLINE"),
+    INTERFERENCE_GRID("MOIRÉ MESH"),
+    HEX_MESH("HEX LATTICE"),
+    VORONOI_SHARD("PRISM SHARDS")
 }
 
 enum class MindBendTwist(val label: String) {
@@ -152,6 +161,7 @@ data class StageConfig(
     val name: String,
     val track: TrackGeometry,
     val illusion: OpticalIllusionType,
+    val texture: OpticalTexture,
     val twists: List<MindBendTwist>,
     val primary: Color,
     val secondary: Color,
@@ -161,16 +171,20 @@ data class StageConfig(
 
 object StageGenerator {
     val signatureStages: List<StageConfig> = listOf(
-        StageConfig(1, "PENROSE AWAKENING", TrackGeometry.ORBIT, OpticalIllusionType.PENROSE_TRIANGLE, emptyList(), Color(0xFF00E5FF), Color(0xFFFF007A), Color(0xFF76FF03), 0.25f),
-        StageConfig(2, "FRASER VORTEX", TrackGeometry.PENROSE, OpticalIllusionType.FRASER_SPIRAL, listOf(MindBendTwist.REVERSE), Color(0xFF76FF03), Color(0xFF00E5FF), Color(0xFFFFAB00), 0.27f),
-        StageConfig(3, "CAFÉ WALL HORIZON", TrackGeometry.TESSERACT, OpticalIllusionType.CAFE_WALL, listOf(MindBendTwist.TIME_SHEAR), Color(0xFFFF007A), Color(0xFFFFAB00), Color(0xFF00E5FF), 0.29f),
-        StageConfig(4, "MÖBIUS INFINITY ∞", TrackGeometry.MOBIUS, OpticalIllusionType.INFINITY_TUBE, listOf(MindBendTwist.REVERSE), Color(0xFF9D00FF), Color(0xFF00E5FF), Color(0xFF76FF03), 0.30f),
-        StageConfig(5, "MOIRÉ DUALITY", TrackGeometry.DUAL_RING, OpticalIllusionType.MOIRE_SPEEDWAY, listOf(MindBendTwist.RING_SWAP), Color(0xFF00E5FF), Color(0xFFFF007A), Color(0xFFFFFFFF), 0.31f),
-        StageConfig(6, "HERMANN PHANTOM", TrackGeometry.HEXAPRISM, OpticalIllusionType.HERMANN_GRID, listOf(MindBendTwist.PHANTOM), Color(0xFFFFAB00), Color(0xFFFF007A), Color(0xFF76FF03), 0.33f),
-        StageConfig(7, "AMES PARADOX", TrackGeometry.STAR_WAVE, OpticalIllusionType.AMES_ROOM, listOf(MindBendTwist.REVERSE, MindBendTwist.TIME_SHEAR), Color(0xFF00E676), Color(0xFFE040FB), Color(0xFF00E5FF), 0.34f),
-        StageConfig(8, "TROXLER ECLIPSE", TrackGeometry.SPIRAL, OpticalIllusionType.OUCHI_DRIFT, listOf(MindBendTwist.TROXLER, MindBendTwist.REVERSE), Color(0xFFFF3D00), Color(0xFF00E5FF), Color(0xFFFFD700), 0.36f),
-        StageConfig(9, "KALEIDO NEXUS", TrackGeometry.MOBIUS, OpticalIllusionType.KALEIDOSCOPE_VOID, listOf(MindBendTwist.KALEIDOSCOPE, MindBendTwist.PHANTOM), Color(0xFFFF71CE), Color(0xFF01CDFE), Color(0xFF05FFA1), 0.37f),
-        StageConfig(10, "QUANTUM SINGULARITY", TrackGeometry.DUAL_RING, OpticalIllusionType.PRISM_VOID, listOf(MindBendTwist.RING_SWAP, MindBendTwist.REVERSE, MindBendTwist.CHROMA_PULSE), Color(0xFF00E5FF), Color(0xFFFF007A), Color(0xFF76FF03), 0.39f)
+        StageConfig(1, "PENROSE AWAKENING", TrackGeometry.ORBIT, OpticalIllusionType.PENROSE_TRIANGLE, OpticalTexture.RADIAL_MANDALA, emptyList(), Color(0xFF00E5FF), Color(0xFFFF007A), Color(0xFF76FF03), 0.25f),
+        StageConfig(2, "FRASER VORTEX", TrackGeometry.PENROSE, OpticalIllusionType.FRASER_SPIRAL, OpticalTexture.SCANLINE_LATTICE, listOf(MindBendTwist.REVERSE), Color(0xFF76FF03), Color(0xFF00E5FF), Color(0xFFFFAB00), 0.27f),
+        StageConfig(3, "CAFÉ WALL HORIZON", TrackGeometry.TESSERACT, OpticalIllusionType.CAFE_WALL, OpticalTexture.INTERFERENCE_GRID, listOf(MindBendTwist.TIME_SHEAR), Color(0xFFFF007A), Color(0xFFFFAB00), Color(0xFF00E5FF), 0.29f),
+        StageConfig(4, "MÖBIUS INFINITY ∞", TrackGeometry.MOBIUS, OpticalIllusionType.INFINITY_TUBE, OpticalTexture.HEX_MESH, listOf(MindBendTwist.REVERSE), Color(0xFF9D00FF), Color(0xFF00E5FF), Color(0xFF76FF03), 0.30f),
+        StageConfig(5, "MOIRÉ DUALITY", TrackGeometry.DUAL_RING, OpticalIllusionType.MOIRE_SPEEDWAY, OpticalTexture.INTERFERENCE_GRID, listOf(MindBendTwist.RING_SWAP), Color(0xFF00E5FF), Color(0xFFFF007A), Color(0xFFFFFFFF), 0.31f),
+        StageConfig(6, "HERMANN PHANTOM", TrackGeometry.HEXAPRISM, OpticalIllusionType.HERMANN_GRID, OpticalTexture.HEX_MESH, listOf(MindBendTwist.PHANTOM), Color(0xFFFFAB00), Color(0xFFFF007A), Color(0xFF76FF03), 0.33f),
+        StageConfig(7, "AMES PARADOX", TrackGeometry.STAR_WAVE, OpticalIllusionType.AMES_ROOM, OpticalTexture.VORONOI_SHARD, listOf(MindBendTwist.REVERSE, MindBendTwist.TIME_SHEAR), Color(0xFF00E676), Color(0xFFE040FB), Color(0xFF00E5FF), 0.34f),
+        StageConfig(8, "TROXLER ECLIPSE", TrackGeometry.SPIRAL, OpticalIllusionType.OUCHI_DRIFT, OpticalTexture.SCANLINE_LATTICE, listOf(MindBendTwist.TROXLER, MindBendTwist.REVERSE), Color(0xFFFF3D00), Color(0xFF00E5FF), Color(0xFFFFD700), 0.36f),
+        StageConfig(9, "KALEIDO NEXUS", TrackGeometry.MOBIUS, OpticalIllusionType.KALEIDOSCOPE_VOID, OpticalTexture.RADIAL_MANDALA, listOf(MindBendTwist.KALEIDOSCOPE, MindBendTwist.PHANTOM), Color(0xFFFF71CE), Color(0xFF01CDFE), Color(0xFF05FFA1), 0.37f),
+        StageConfig(10, "QUANTUM SINGULARITY", TrackGeometry.DUAL_RING, OpticalIllusionType.PRISM_VOID, OpticalTexture.VORONOI_SHARD, listOf(MindBendTwist.RING_SWAP, MindBendTwist.REVERSE, MindBendTwist.CHROMA_PULSE), Color(0xFF00E5FF), Color(0xFFFF007A), Color(0xFF76FF03), 0.39f),
+        StageConfig(11, "NEURAL TESSERACT", TrackGeometry.TESSERACT, OpticalIllusionType.PRISM_VOID, OpticalTexture.HEX_MESH, listOf(MindBendTwist.PHANTOM, MindBendTwist.TIME_SHEAR), Color(0xFF00FFA3), Color(0xFF7B2CBF), Color(0xFFFFD60A), 0.40f),
+        StageConfig(12, "CHROMATIC LABYRINTH", TrackGeometry.STAR_WAVE, OpticalIllusionType.CAFE_WALL, OpticalTexture.SCANLINE_LATTICE, listOf(MindBendTwist.CHROMA_PULSE, MindBendTwist.KALEIDOSCOPE), Color(0xFFFF2A85), Color(0xFF00E5FF), Color(0xFFB5FF00), 0.41f),
+        StageConfig(13, "GRAVITY PARADOX", TrackGeometry.SPIRAL, OpticalIllusionType.OUCHI_DRIFT, OpticalTexture.VORONOI_SHARD, listOf(MindBendTwist.REVERSE, MindBendTwist.TROXLER), Color(0xFFFF9E00), Color(0xFF3A86FF), Color(0xFFFF006E), 0.42f),
+        StageConfig(14, "ETHER SINGULARITY ∞", TrackGeometry.MOBIUS, OpticalIllusionType.KALEIDOSCOPE_VOID, OpticalTexture.RADIAL_MANDALA, listOf(MindBendTwist.KALEIDOSCOPE, MindBendTwist.REVERSE, MindBendTwist.TIME_SHEAR), Color(0xFF72EFDD), Color(0xFFF72585), Color(0xFFB5179E), 0.43f)
     )
 
     private val prefixes = listOf("HYPER", "QUANTUM", "ASTRAL", "OMEGA", "CHRONO", "PARADOX", "NEURAL", "VOID", "PRISM", "ZENITH", "ETHER", "SOLARIS")
@@ -183,11 +197,13 @@ object StageGenerator {
 
         val tracks = TrackGeometry.values()
         val illusions = OpticalIllusionType.values()
+        val textures = OpticalTexture.values()
         val allTwists = MindBendTwist.values()
 
         val seed = (stageNum.toLong() * 2654435761L) and 0xFFFFFFFFL
         val track = tracks[((stageNum + (seed % 7).toInt()) % tracks.size)]
         val illusion = illusions[((stageNum * 3 + ((seed shr 4) % illusions.size).toInt()) % illusions.size)]
+        val texture = textures[((stageNum * 2 + ((seed shr 6) % textures.size).toInt()) % textures.size)]
         val prefix = prefixes[((stageNum + (seed % prefixes.size).toInt()) % prefixes.size)]
         val noun = nouns[((stageNum * 2 + ((seed shr 8) % nouns.size).toInt()) % nouns.size)]
 
@@ -205,13 +221,14 @@ object StageGenerator {
         val primary = Color.hsl(hue, 1f, 0.56f)
         val secondary = Color.hsl((hue + 140f) % 360f, 1f, 0.58f)
         val accent = Color.hsl((hue + 240f) % 360f, 1f, 0.58f)
-        val baseSpeed = 0.40f + 0.24f * (1f - exp(-(stageNum - 10) * 0.08).toFloat())
+        val baseSpeed = 0.43f + 0.22f * (1f - exp(-(stageNum - 14) * 0.08).toFloat())
 
         return StageConfig(
             stageNumber = stageNum,
             name = "$prefix $noun ∞",
             track = track,
             illusion = illusion,
+            texture = texture,
             twists = twists,
             primary = primary,
             secondary = secondary,

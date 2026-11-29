@@ -1,95 +1,77 @@
-# 🌀 MIND BEND - Fullscreen Optical Illusion Endless Runner
-
-![MIND BEND Logo](https://mind-bend-five.vercel.app/og-image.png)
+# MIND BEND ∞ — Perceptual Optical Illusion Tap Game (v1.0.5)
 
 [![Live Game Preview](https://img.shields.io/badge/Live%20Preview-Vercel-00E5FF?style=for-the-badge&logo=vercel)](https://mind-bend-five.vercel.app/)
-[![Google Play Store](https://img.shields.io/badge/Target%20SDK-34%20(Android%2014)-76FF03?style=for-the-badge&logo=android)](https://mind-bend-five.vercel.app/)
+[![Target SDK 36](https://img.shields.io/badge/Target%20SDK-36%20(Android)-76FF03?style=for-the-badge&logo=android)](https://mind-bend-five.vercel.app/)
 [![License](https://img.shields.io/badge/License-MIT-FF007A?style=for-the-badge)](LICENSE)
 
-**MIND BEND** is an infinite 60FPS optical illusion auto-runner game with tap-to-turn mechanics, dynamic 3D camera shifts, procedural biome transitions, and real-time pentatonic Web Audio synth chimes.
+**MIND BEND ∞** is a 60FPS perceptual optical-illusion tap odyssey featuring morphing parametric tracks, procedural optical textures, reality-warping twists, **VS CPU AI** rival duels, and infinite procedural stages (`1 → ∞`) across Web and Android (Jetpack Compose).
 
 ---
 
-## 🎮 Game Features & Mechanics
+## Core Gameplay & Mechanics
 
-- **🌀 8 Dynamic Optical Illusion Biomes ("Places")**:
-  1. **PENROSE NEXUS**: Impossible 3D geometric loop staircase.
-  2. **FRASER VORTEX**: Concentric false-vortex optical rings.
-  3. **CAFÉ WALL CORRIDOR**: Tilting checkerboard perspective corridor.
-  4. **MOIRÉ KALEIDOSCOPE**: Overlapping line grids creating kinetic wave ripples.
-  5. **HERMANN SCINTILLATION MATRIX**: High-contrast grid with scintillating phantom flash dots.
-  6. **AMES PERSPECTIVE HALLWAY**: Trapezoid depth room scaling.
-  7. **INFINITY HYPER-TUBE**: Hyperspace polygon tunnel rings.
-  8. **QUANTUM PRISM VOID**: Multi-spectrum rainbow geometry.
+- **3 Playable Modes**:
+  - **Infinity Odyssey**: 3 Reality Shields, escalating perceptual twists, and infinite stage progression.
+  - **VS CPU AI**: Race head-to-head on the same morphing track against a neural CPU AI rival orb with live quantum energy tethers.
+  - **Pure Zen ∞**: Uninterrupted endless optical flow without shield loss.
 
-- **⚡ Tactile Tap-To-Turn Controls**:
-  - Auto-running orb along procedural optical tracks.
-  - Tap screen to turn direction at target nodes, trigger 360° particle bursts, expanding shockwave rings, and 3D camera angle tilts (`45°` / `-45°`).
+- **8 Morphing Track Geometries**:
+  `Orbital Ring`, `Penrose Loop`, `Tesseract Square`, `Möbius ∞ Loop`, `Dual Reality Rings`, `Hexaprism`, `Star Wave`, and `Vortex Spiral`.
 
-- **🎵 Tap-To-Tone Audio Synthesizer**:
-  - Built-in Web Audio API & Android `AudioTrack` acoustic synthesizer.
-  - Every tap generates soothing pentatonic synth bell chimes (`C4`–`E5` scale with pitch multipliers).
+- **10 Optical Illusions & 5 Procedural Textures**:
+  - Illusions: `Penrose Loop`, `Fraser Vortex`, `Café Wall`, `Moiré Matrix`, `Hermann Phantom`, `Ames Paradox`, `Infinity Tube`, `Ouchi Drift`, `Kaleido Nexus`, and `Quantum Prism`.
+  - Textures: `Radial Mandala`, `Scanline Lattice`, `Moiré Interference Mesh`, `Hex Lattice`, and `Voronoi Prism Shards`.
 
-- **🌈 Continuous Rainbow Color Morphing**:
-  - HSL spectrum hue rotation dynamically cycles color palettes (`Neon Cyber`, `Monochrome`, `Pastel Twilight`, `Solarized`, `Vaporwave`).
+- **Perceptual Mind-Bend Twists**:
+  - `Reverse Spin` (polarity-flip gates), `Ring Swap` (dual-ring teleport), `Phantom Decoys`, `Time Shear` (sinusoidal speed warp), `Troxler Ghost` (fading track), `Kaleidoscope` (4-way mirror echoes), and `Chroma Invert`.
 
----
+- **Infinite Procedural Stages (`1 → ∞`)**:
+  - 14 curated signature stages followed by a deterministic procedural infinity engine combining tracks, illusions, textures, and stacked twists endlessly.
 
-## 🚀 Live Demo & Policy Endpoints
-
-- **🌐 Live Web Game**: [https://mind-bend-five.vercel.app/](https://mind-bend-five.vercel.app/)
-- **🔒 Privacy Policy**: [https://mind-bend-five.vercel.app/privacy](https://mind-bend-five.vercel.app/privacy)
-- **📄 Terms of Service**: [https://mind-bend-five.vercel.app/terms](https://mind-bend-five.vercel.app/terms)
-- **💰 Google AdSense `ads.txt`**: [https://mind-bend-five.vercel.app/ads.txt](https://mind-bend-five.vercel.app/ads.txt)
-- **🗺️ XML Sitemap**: [https://mind-bend-five.vercel.app/sitemap.xml](https://mind-bend-five.vercel.app/sitemap.xml)
+- **Tactile FX & Harmonic Synth**:
+  - Chromatic RGB split flashes, micro hit-stop recoil, hyperspace starfield streaks, 360° particle bursts, and Web Audio / Android `AudioTrack` pentatonic chimes + sub-bass pulses.
 
 ---
 
-## 📲 Android Project Architecture
+## Live Endpoints
 
-- **Language & UI**: 100% Kotlin with Jetpack Compose & Hardware-Accelerated Vector Canvas.
-- **Target SDK**: `34` (Android 14).
-- **Min SDK**: `24` (Android 7.0+).
+- **Web Game**: [https://mind-bend-five.vercel.app/](https://mind-bend-five.vercel.app/)
+- **Privacy Policy**: [https://mind-bend-five.vercel.app/privacy](https://mind-bend-five.vercel.app/privacy)
+- **Terms of Service**: [https://mind-bend-five.vercel.app/terms](https://mind-bend-five.vercel.app/terms)
+- **AdSense `ads.txt`**: [https://mind-bend-five.vercel.app/ads.txt](https://mind-bend-five.vercel.app/ads.txt)
+- **Asset Links**: [https://mind-bend-five.vercel.app/.well-known/assetlinks.json](https://mind-bend-five.vercel.app/.well-known/assetlinks.json)
+
+---
+
+## Android SDKs & Build Configuration
+
 - **Application ID**: `com.mindbend.optical.game`
-- **Firebase Integration**: `com.google.gms.google-services` plugin & Firebase BoM (`33.1.0`).
+- **Version**: `1.0.5` (`versionCode = 10`)
+- **SDKs**: `compileSdk = 36`, `targetSdk = 36`, `minSdk = 24`
+- **Integrated Services**:
+  - **Google Play Games Services v2** (`play-services-games-v2:20.1.2`)
+  - **Google Mobile Ads / AdMob** (`play-services-ads:23.1.0`)
+  - **Firebase BoM (`33.1.0`) & Firebase Analytics**
 
----
+### Build Signed Android App Bundle & APK
 
-## 🛠️ Build Commands
+1. Copy `keystore.properties.example` to `keystore.properties` and configure your upload keystore credentials (never commit `keystore.properties` or `*.jks`).
+2. Run:
 
-### Sign and build the Android release bundle
-
-Create an upload keystore (keep it backed up securely; do not commit it):
-
-```bash
-keytool -genkeypair -v -keystore upload-keystore.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```powershell
+.\gradlew.bat bundleRelease assembleRelease
 ```
 
-Copy `keystore.properties.example` to `keystore.properties`, set the actual
-keystore path, alias, and passwords, and keep both files private. The
-`keystore.properties` file and keystore are ignored by Git. For Google Play,
-use this upload key with Play App Signing; do not replace an existing app's
-signing key if you are publishing an update.
+Outputs are written to `app/build/outputs/bundle/release/app-release.aab` and `app/build/outputs/apk/release/app-release.apk`.
 
-Build the signed Android App Bundle:
+### Run Local Web Server
 
-```bash
-.\gradlew.bat bundleRelease
-```
-
-The bundle is written to
-`app/build/outputs/bundle/release/app-release.aab`. Without
-`keystore.properties`, Gradle builds an unsigned release bundle rather than
-incorrectly signing it with the debug key; that bundle cannot be uploaded to
-Google Play.
-
-### Run Local Web Server (Port 3464)
-```bash
+```powershell
 python -m http.server 3464 --bind 127.0.0.1
 ```
 
 ---
 
-## 📄 License
+## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Licensed under the MIT License.
