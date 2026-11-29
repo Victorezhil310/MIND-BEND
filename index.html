@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>MIND BEND - Fullscreen Optical Illusion Runner v1.0.4</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MIND BEND ∞ — Perceptual Optical Illusion Tap Game</title>
     <link rel="canonical" href="https://mind-bend-five.vercel.app/">
 
     <!-- Google AdSense Account & Auto Ads -->
@@ -13,35 +13,44 @@
     <!-- Open Graph / Social Meta Tags -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://mind-bend-five.vercel.app/">
-    <meta property="og:title" content="MIND BEND - Fullscreen Optical Illusion Runner">
-    <meta property="og:description" content="Mind-bending 60FPS optical illusion auto-runner with neon cyan-magenta vortices, level progression, and Web Audio synth chimes.">
+    <meta property="og:title" content="MIND BEND ∞ — Perceptual Optical Illusion Tap Game">
+    <meta property="og:description" content="Bend reality with every tap. Infinite procedural stages, perceptual optical illusions, Möbius tracks, reality twists, and harmonic synth FX.">
 
     <!-- Twitter Meta Tags -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://mind-bend-five.vercel.app/">
-    <meta name="twitter:title" content="MIND BEND - Fullscreen Optical Illusion Runner">
-    <meta name="twitter:description" content="Mind-bending 60FPS optical illusion auto-runner with neon cyan-magenta vortices, level progression, and Web Audio synth chimes.">
+    <meta name="twitter:title" content="MIND BEND ∞ — Perceptual Optical Illusion Tap Game">
+    <meta name="twitter:description" content="Bend reality with every tap. Infinite procedural stages, perceptual optical illusions, Möbius tracks, and harmonic synth FX.">
 
     <style>
+        :root {
+            --cyan: #00E5FF;
+            --magenta: #FF007A;
+            --lime: #76FF03;
+            --violet: #9D00FF;
+            --amber: #FFAB00;
+            --bg: #03050F;
+        }
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
         html, body {
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #040612;
+            background: var(--bg);
             color: #FFFFFF;
+            touch-action: manipulation;
         }
         #gameCanvas {
-            position: absolute;
-            top: 0;
-            left: 0;
+            position: fixed;
+            inset: 0;
             width: 100vw;
             height: 100vh;
             display: block;
@@ -49,536 +58,1841 @@
             z-index: 1;
         }
 
-        /* 18+ Age Gate & Photosensitivity Modal */
-        .disclaimer-modal {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(4, 6, 18, 0.94);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            z-index: 100;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 24px;
-        }
-        .disclaimer-box {
-            background: rgba(16, 20, 36, 0.95);
-            border: 2px solid #00E5FF;
-            border-radius: 28px;
-            padding: 36px 32px;
-            max-width: 500px;
-            width: 100%;
-            text-align: center;
-            box-shadow: 0 0 40px rgba(0, 229, 255, 0.35), 0 0 20px rgba(255, 0, 122, 0.3);
-        }
-        .disclaimer-title {
-            font-size: 1.8rem;
-            font-weight: 900;
-            background: linear-gradient(135deg, #00E5FF, #FF007A);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            letter-spacing: 2px;
-            margin-bottom: 8px;
-            text-transform: uppercase;
-        }
-        .disclaimer-warning {
-            color: #FF007A;
-            font-size: 0.85rem;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-            margin-bottom: 20px;
-            text-transform: uppercase;
-        }
-        .disclaimer-text {
-            font-size: 0.95rem;
-            color: #CBD5E1;
-            line-height: 1.6;
-            margin-bottom: 28px;
-        }
-        .disclaimer-btn {
-            padding: 14px 36px;
-            border-radius: 30px;
-            font-weight: 900;
-            font-size: 1rem;
-            letter-spacing: 1px;
-            border: none;
-            cursor: pointer;
-            background: linear-gradient(135deg, #00E5FF, #FF007A);
-            color: #FFFFFF;
-            box-shadow: 0 0 25px rgba(255, 0, 122, 0.5);
-            transition: transform 0.2s ease;
-        }
-        .disclaimer-btn:active {
-            transform: scale(0.95);
-        }
-
-        /* Top Glassmorphism HUD */
-        .hud-overlay {
-            position: absolute;
-            top: 16px;
+        /* Top Glass HUD */
+        .hud-top {
+            position: fixed;
+            top: 14px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 10;
+            z-index: 20;
             display: flex;
-            gap: 16px;
             align-items: center;
-            background: rgba(16, 20, 36, 0.8);
-            backdrop-filter: blur(14px);
-            padding: 10px 24px;
-            border-radius: 40px;
-            border: 1px solid rgba(0, 229, 255, 0.4);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 229, 255, 0.25);
-            pointer-events: none;
+            gap: 14px;
+            padding: 10px 20px;
+            border-radius: 999px;
+            background: rgba(10, 14, 28, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55), 0 0 24px rgba(0, 229, 255, 0.16);
+            max-width: calc(100vw - 24px);
+            pointer-events: auto;
         }
-        .hud-item {
+        .hud-stat {
             display: flex;
             flex-direction: column;
             align-items: center;
+            min-width: 48px;
         }
         .hud-label {
-            font-size: 0.6rem;
+            font-size: 0.58rem;
             font-weight: 800;
+            letter-spacing: 1.4px;
             color: #8E9AAF;
-            letter-spacing: 1.5px;
             text-transform: uppercase;
         }
-        .hud-value {
-            font-size: 1.35rem;
+        .hud-val {
+            font-size: 1.18rem;
             font-weight: 900;
-            color: #FFFFFF;
+            letter-spacing: 0.5px;
+            line-height: 1.15;
         }
-        .hud-value.primary { color: #00E5FF; }
-        .hud-value.accent { color: #FF007A; }
-        .hud-value.highlight { color: #76FF03; }
-        .divider { width: 1px; height: 26px; background: rgba(255, 255, 255, 0.15); }
+        .hud-val.cyan { color: var(--cyan); }
+        .hud-val.magenta { color: var(--magenta); }
+        .hud-val.lime { color: var(--lime); }
+        .hud-val.amber { color: var(--amber); }
+        .hud-sep {
+            width: 1px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.14);
+        }
+        .shields-row {
+            display: flex;
+            gap: 5px;
+            margin-top: 2px;
+        }
+        .shield-pip {
+            width: 11px;
+            height: 11px;
+            transform: rotate(45deg);
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: all 0.25s ease;
+        }
+        .shield-pip.active {
+            background: var(--cyan);
+            border-color: #FFFFFF;
+            box-shadow: 0 0 10px var(--cyan);
+        }
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: transform 0.15s ease, border-color 0.2s ease;
+        }
+        .icon-btn:hover { border-color: var(--cyan); }
+        .icon-btn:active { transform: scale(0.9); }
 
-        /* Level Badge */
-        .level-badge {
-            position: absolute;
-            top: 76px;
+        /* Stage & Progress Sub-HUD */
+        .stage-hud {
+            position: fixed;
+            top: 80px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 10;
-            background: linear-gradient(135deg, #00E5FF, #9D00FF);
-            padding: 4px 16px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 900;
-            letter-spacing: 1px;
-            color: #FFF;
-            box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+            z-index: 18;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
             pointer-events: none;
+            width: min(360px, 90vw);
+        }
+        .stage-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: rgba(12, 16, 32, 0.78);
+            border: 1px solid rgba(255, 0, 122, 0.45);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+        }
+        .stage-progress-track {
+            width: 220px;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            overflow: hidden;
+        }
+        .stage-progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--lime));
+            box-shadow: 0 0 12px var(--cyan);
+            transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .twist-pill {
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(157, 0, 255, 0.24);
+            border: 1px solid rgba(157, 0, 255, 0.65);
+            color: #E9C7FF;
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            display: none;
         }
 
-        /* Location Badge */
-        .place-badge {
-            position: absolute;
+        /* Bottom Biome / Illusion Banner */
+        .bottom-hud {
+            position: fixed;
             bottom: 24px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 10;
-            background: rgba(16, 20, 36, 0.85);
-            backdrop-filter: blur(10px);
-            padding: 8px 22px;
-            border-radius: 20px;
-            border: 1px solid rgba(255, 0, 122, 0.5);
-            font-size: 0.85rem;
-            font-weight: 800;
-            letter-spacing: 2px;
-            color: #FF007A;
-            text-transform: uppercase;
-            box-shadow: 0 4px 20px rgba(255, 0, 122, 0.35);
+            z-index: 18;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
             pointer-events: none;
         }
+        .illusion-badge {
+            padding: 7px 18px;
+            border-radius: 999px;
+            background: rgba(10, 14, 28, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 229, 255, 0.4);
+            font-size: 0.74rem;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
 
-        /* Footer Links Bar */
-        .footer-bar {
-            position: absolute;
-            bottom: 6px;
-            right: 16px;
-            z-index: 10;
+        /* Overlays (Start = Transparent Game-First HUD, Game Over = Modal) */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
             display: flex;
-            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: radial-gradient(circle at center, rgba(10, 14, 34, 0.58) 0%, rgba(3, 5, 15, 0.88) 100%);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: opacity 0.25s ease;
+        }
+        .overlay-screen.start-live {
+            background: transparent;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            align-items: flex-end;
+            padding-bottom: 66px;
+            pointer-events: none;
+        }
+        .overlay-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .start-dock {
+            width: min(520px, 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            pointer-events: none;
+        }
+        .start-dock-controls {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+        .tap-pulse-cta {
+            padding: 12px 28px;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #03050F;
+            background: linear-gradient(135deg, var(--cyan), var(--lime));
+            box-shadow: 0 0 28px rgba(0, 229, 255, 0.55);
+            animation: pulseCta 1.4s ease-in-out infinite;
+            text-transform: uppercase;
+        }
+        @keyframes pulseCta {
+            0%, 100% { transform: scale(0.97); }
+            50% { transform: scale(1.04); }
+        }
+        .mini-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .mini-pill-btn {
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(10, 14, 28, 0.78);
+            backdrop-filter: blur(10px);
+            color: #CBD5E1;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .mini-pill-btn.selected {
+            border-color: var(--cyan);
+            color: #FFFFFF;
+            background: rgba(0, 229, 255, 0.22);
+            box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+        }
+        .stage-drawer {
+            width: 100%;
+            display: none;
+        }
+        .stage-drawer.open {
+            display: block;
+        }
+        .panel-card {
+            width: min(460px, 100%);
+            background: rgba(13, 17, 34, 0.9);
+            border: 1.5px solid rgba(0, 229, 255, 0.45);
+            border-radius: 28px;
+            padding: 28px 24px;
+            text-align: center;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75), 0 0 40px rgba(0, 229, 255, 0.18);
+        }
+        .brand-title {
+            font-size: clamp(2.1rem, 6vw, 2.9rem);
+            font-weight: 950;
+            letter-spacing: 3px;
+            background: linear-gradient(135deg, #FFFFFF 10%, #00E5FF 45%, #FF007A 85%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+        .brand-sub {
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 2.6px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+        .mode-switch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .mode-btn {
+            padding: 10px 12px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.04);
+            color: #B6C2D9;
+            font-weight: 800;
+            font-size: 0.76rem;
+            letter-spacing: 0.8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .mode-btn.selected {
+            border-color: var(--cyan);
+            background: rgba(0, 229, 255, 0.16);
+            color: #FFFFFF;
+            box-shadow: 0 0 18px rgba(0, 229, 255, 0.22);
+        }
+        .mode-btn small {
+            display: block;
+            font-weight: 600;
+            font-size: 0.65rem;
+            color: #8E9AAF;
+            margin-top: 2px;
+        }
+        .stage-grid {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 4px 2px 10px;
+            margin-bottom: 16px;
+            scrollbar-width: none;
+        }
+        .stage-grid::-webkit-scrollbar { display: none; }
+        .stage-chip {
+            flex: 0 0 auto;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.05);
+            color: #CBD5E1;
+            font-size: 0.7rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.18s ease;
+        }
+        .stage-chip.selected {
+            border-color: var(--magenta);
+            background: rgba(255, 0, 122, 0.18);
+            color: #FFFFFF;
+        }
+        .stage-chip span {
+            display: block;
+            font-size: 0.6rem;
+            color: var(--cyan);
+            margin-bottom: 2px;
+        }
+        .cta-btn {
+            width: 100%;
+            padding: 15px 24px;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            font-size: 1.02rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #03050F;
+            background: linear-gradient(135deg, var(--cyan), var(--lime));
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.45);
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+            text-transform: uppercase;
+        }
+        .cta-btn:hover { box-shadow: 0 0 40px rgba(118, 255, 3, 0.6); }
+        .cta-btn:active { transform: scale(0.96); }
+        .howto-strip {
+            margin-top: 14px;
+            font-size: 0.76rem;
+            line-height: 1.45;
+            color: #9FB0C9;
+        }
+        .howto-strip strong { color: #FFFFFF; }
+        .photosensitive-note {
+            margin-top: 10px;
+            font-size: 0.64rem;
+            color: rgba(255, 255, 255, 0.45);
+            letter-spacing: 0.5px;
+        }
+        .stats-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 16px 0 20px;
+        }
+        .stat-tile {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 12px 10px;
+        }
+        .stat-tile .lbl {
+            font-size: 0.62rem;
+            font-weight: 800;
+            color: #8E9AAF;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .stat-tile .val {
+            font-size: 1.35rem;
+            font-weight: 900;
+            margin-top: 3px;
+        }
+
+        /* Footer Links */
+        .footer-bar {
+            position: fixed;
+            bottom: 6px;
+            right: 14px;
+            z-index: 40;
+            display: flex;
+            gap: 10px;
+            font-size: 0.66rem;
         }
         .footer-link {
-            color: rgba(255, 255, 255, 0.5);
-            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.45);
             text-decoration: none;
             font-weight: 700;
             letter-spacing: 0.5px;
         }
-        .footer-link:hover { color: #00E5FF; }
+        .footer-link:hover { color: var(--cyan); }
+
+        @media (max-width: 520px) {
+            .hud-top { gap: 10px; padding: 8px 14px; }
+            .hud-val { font-size: 1.02rem; }
+            .stage-hud { top: 72px; }
+        }
     </style>
 </head>
 <body>
 
-    <!-- Age Gate Modal -->
-    <div id="disclaimerModal" class="disclaimer-modal">
-        <div class="disclaimer-box">
-            <div class="disclaimer-title">MIND BEND</div>
-            <div class="disclaimer-warning">⚠️ PHOTOSENSITIVITY & AGE DISCLAIMER (18+)</div>
-            <div class="disclaimer-text">
-                Prepare your mind for high-speed 60FPS optical illusions, spinning vortex matrices, and dynamic 3D camera shifts.
-                <br><br>
-                Accept to enter the infinite runner matrix.
-            </div>
-            <button class="disclaimer-btn" onclick="acceptAgeGate()">ACCEPT & PLAY</button>
-        </div>
-    </div>
-
     <canvas id="gameCanvas"></canvas>
 
-    <div class="hud-overlay">
-        <div class="hud-item">
+    <!-- Top Glass HUD -->
+    <div class="hud-top">
+        <div class="hud-stat">
             <span class="hud-label">Score</span>
-            <span id="scoreVal" class="hud-value primary">0</span>
+            <span id="scoreVal" class="hud-val cyan">0</span>
         </div>
-        <div class="divider"></div>
-        <div class="hud-item">
-            <span class="hud-label">Level</span>
-            <span id="levelVal" class="hud-value accent">Lv.1</span>
+        <div class="hud-sep"></div>
+        <div class="hud-stat">
+            <span class="hud-label">Stage</span>
+            <span id="stageVal" class="hud-val magenta">1</span>
         </div>
-        <div class="divider"></div>
-        <div class="hud-item">
-            <span class="hud-label">Taps</span>
-            <span id="tapsVal" class="hud-value highlight">0</span>
+        <div class="hud-sep"></div>
+        <div class="hud-stat">
+            <span class="hud-label">Combo</span>
+            <span id="comboVal" class="hud-val lime">1x</span>
         </div>
-        <div class="divider"></div>
-        <div class="hud-item">
-            <span class="hud-label">Highest</span>
-            <span id="highestVal" class="hud-value">0</span>
+        <div class="hud-sep"></div>
+        <div class="hud-stat">
+            <span class="hud-label">Shields</span>
+            <div id="shieldsRow" class="shields-row">
+                <div class="shield-pip active"></div>
+                <div class="shield-pip active"></div>
+                <div class="shield-pip active"></div>
+            </div>
+        </div>
+        <div class="hud-sep"></div>
+        <div class="hud-stat">
+            <span class="hud-label">Best</span>
+            <span id="bestVal" class="hud-val amber">0</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+    </div>
+
+    <!-- Stage & Twist Progress -->
+    <div class="stage-hud">
+        <div id="stagePill" class="stage-pill">STAGE 1 • LEVEL 1 • PENROSE AWAKENING</div>
+        <div class="stage-progress-track">
+            <div id="stageFill" class="stage-progress-fill"></div>
+        </div>
+        <div id="twistPill" class="twist-pill">⚡ TWIST: REVERSE SPIN</div>
+    </div>
+
+    <!-- Bottom Illusion Nameplate -->
+    <div class="bottom-hud">
+        <div id="illusionBadge" class="illusion-badge">ILLUSION: PENROSE LOOP • ORBITAL RING</div>
+    </div>
+
+    <!-- Start Overlay (Transparent Game-First Dock) -->
+    <div id="startOverlay" class="overlay-screen start-live">
+        <div class="start-dock">
+            <div class="start-dock-controls">
+                <div id="stageDrawer" class="stage-drawer">
+                    <div id="stageGrid" class="stage-grid"></div>
+                </div>
+                <div class="mini-pills">
+                    <button id="modeArcadeBtn" class="mini-pill-btn selected" type="button">INFINITY ARCADE</button>
+                    <button id="modeZenBtn" class="mini-pill-btn" type="button">PURE ZEN ∞</button>
+                    <button id="toggleStagesBtn" class="mini-pill-btn" type="button">STAGES 1→∞ ▾</button>
+                </div>
+                <button id="startBtn" class="tap-pulse-cta" type="button">TAP ANYWHERE TO PLAY ∞</button>
+            </div>
         </div>
     </div>
 
-    <div id="levelBadge" class="level-badge">MIND BEND • LEVEL 1</div>
-    <div id="placeBadge" class="place-badge">LOCATION: PENROSE NEXUS</div>
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay-screen hidden">
+        <div class="panel-card">
+            <div class="brand-title" style="font-size:2.2rem;">REALITY SHATTERED</div>
+            <div id="newRecordBadge" class="brand-sub" style="color:var(--lime); display:none;">★ NEW INFINITY RECORD! ★</div>
+
+            <div class="stats-box">
+                <div class="stat-tile">
+                    <div class="lbl">Final Score</div>
+                    <div id="goScore" class="val" style="color:var(--cyan)">0</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="lbl">Stage Reached</div>
+                    <div id="goStage" class="val" style="color:var(--magenta)">STAGE 1</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="lbl">Perfect / Taps</div>
+                    <div id="goTaps" class="val" style="color:var(--lime)">0 / 0</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="lbl">Best Score</div>
+                    <div id="goBest" class="val" style="color:var(--amber)">0</div>
+                </div>
+            </div>
+
+            <button id="retryBtn" class="cta-btn" type="button">WARP AGAIN ∞</button>
+            <button id="menuBtn" class="mode-btn" style="width:100%; margin-top:10px; padding:12px;" type="button">CHANGE MODE / STARTING STAGE</button>
+        </div>
+    </div>
 
     <div class="footer-bar">
-        <a href="/privacy" class="footer-link">PRIVACY POLICY</a>
+        <a href="/privacy" class="footer-link">PRIVACY</a>
         <span style="color:rgba(255,255,255,0.2);">|</span>
-        <a href="/terms" class="footer-link">TERMS OF SERVICE</a>
+        <a href="/terms" class="footer-link">TERMS</a>
     </div>
 
-    <script>
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
+<script>
+(() => {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
 
-        function resize() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ---------- Curated Stages 1..10 + Procedural Infinite Generator 11..∞ ----------
+    const TRACKS = ['ORBIT', 'PENROSE', 'TESSERACT', 'MOBIUS', 'DUAL_RING', 'HEXAPRISM', 'STAR_WAVE', 'SPIRAL'];
+    const ILLUSIONS = ['PENROSE_LOOP', 'FRASER_VORTEX', 'CAFE_WALL', 'INFINITY_TUBE', 'MOIRE_MATRIX', 'HERMANN_GRID', 'AMES_HALL', 'OUCHI_DRIFT', 'KALEIDOSCOPE', 'PRISM_VOID'];
+    const TWISTS = {
+        NONE: 'PURE PHASE',
+        REVERSE: 'REVERSE SPIN',
+        TIME_SHEAR: 'TIME SHEAR',
+        RING_SWAP: 'RING SWAP',
+        PHANTOM: 'PHANTOM DECOYS',
+        TROXLER: 'TROXLER GHOST',
+        KALEIDOSCOPE: 'KALEIDOSCOPE',
+        CHROMA_PULSE: 'CHROMA INVERT'
+    };
+
+    const SIGNATURE_STAGES = [
+        { stage: 1, name: 'PENROSE AWAKENING', track: 'ORBIT', illusion: 'PENROSE_LOOP', twists: [], primary: '#00E5FF', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.25 },
+        { stage: 2, name: 'FRASER VORTEX', track: 'PENROSE', illusion: 'FRASER_VORTEX', twists: ['REVERSE'], primary: '#76FF03', secondary: '#00E5FF', accent: '#FFAB00', baseSpeed: 0.27 },
+        { stage: 3, name: 'CAFÉ WALL HORIZON', track: 'TESSERACT', illusion: 'CAFE_WALL', twists: ['TIME_SHEAR'], primary: '#FF007A', secondary: '#FFAB00', accent: '#00E5FF', baseSpeed: 0.29 },
+        { stage: 4, name: 'MÖBIUS INFINITY ∞', track: 'MOBIUS', illusion: 'INFINITY_TUBE', twists: ['REVERSE'], primary: '#9D00FF', secondary: '#00E5FF', accent: '#76FF03', baseSpeed: 0.30 },
+        { stage: 5, name: 'MOIRÉ DUALITY', track: 'DUAL_RING', illusion: 'MOIRE_MATRIX', twists: ['RING_SWAP'], primary: '#00E5FF', secondary: '#FF007A', accent: '#FFFFFF', baseSpeed: 0.31 },
+        { stage: 6, name: 'HERMANN PHANTOM', track: 'HEXAPRISM', illusion: 'HERMANN_GRID', twists: ['PHANTOM'], primary: '#FFAB00', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.33 },
+        { stage: 7, name: 'AMES PARADOX', track: 'STAR_WAVE', illusion: 'AMES_HALL', twists: ['REVERSE', 'TIME_SHEAR'], primary: '#00E676', secondary: '#E040FB', accent: '#00E5FF', baseSpeed: 0.34 },
+        { stage: 8, name: 'TROXLER ECLIPSE', track: 'SPIRAL', illusion: 'OUCHI_DRIFT', twists: ['TROXLER', 'REVERSE'], primary: '#FF3D00', secondary: '#00E5FF', accent: '#FFD700', baseSpeed: 0.36 },
+        { stage: 9, name: 'KALEIDO NEXUS', track: 'MOBIUS', illusion: 'KALEIDOSCOPE', twists: ['KALEIDOSCOPE', 'PHANTOM'], primary: '#FF71CE', secondary: '#01CDFE', accent: '#05FFA1', baseSpeed: 0.37 },
+        { stage: 10, name: 'QUANTUM SINGULARITY', track: 'DUAL_RING', illusion: 'PRISM_VOID', twists: ['RING_SWAP', 'REVERSE', 'CHROMA_PULSE'], primary: '#00E5FF', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.39 }
+    ];
+
+    const INF_PREFIXES = ['HYPER', 'QUANTUM', 'ASTRAL', 'OMEGA', 'CHRONO', 'PARADOX', 'NEURAL', 'VOID', 'PRISM', 'ZENITH', 'ETHER', 'SOLARIS'];
+    const INF_NOUNS = ['NEXUS', 'MÖBIUS', 'SINGULARITY', 'TESSERACT', 'VORTEX', 'HORIZON', 'MATRIX', 'LABYRINTH', 'ECLIPSE', 'CONTINUUM'];
+    const ALL_TWIST_KEYS = ['REVERSE', 'TIME_SHEAR', 'RING_SWAP', 'PHANTOM', 'TROXLER', 'KALEIDOSCOPE', 'CHROMA_PULSE'];
+
+    function getStageConfig(stageNum) {
+        if (stageNum <= SIGNATURE_STAGES.length) {
+            return SIGNATURE_STAGES[stageNum - 1];
         }
-        window.addEventListener('resize', resize);
-        resize();
+        // Deterministic procedural infinity generator for Stage 11 .. ∞
+        const seed = stageNum * 2654435761 >>> 0;
+        const track = TRACKS[(stageNum + (seed % 7)) % TRACKS.length];
+        const illusion = ILLUSIONS[(stageNum * 3 + ((seed >> 4) % 10)) % ILLUSIONS.length];
+        const prefix = INF_PREFIXES[(stageNum + (seed % 11)) % INF_PREFIXES.length];
+        const noun = INF_NOUNS[(stageNum * 2 + ((seed >> 8) % 9)) % INF_NOUNS.length];
 
-        function acceptAgeGate() {
-            document.getElementById('disclaimerModal').style.display = 'none';
+        const twistCount = stageNum >= 20 ? 3 : 2;
+        const twists = [];
+        for (let i = 0; i < twistCount; i++) {
+            const tw = ALL_TWIST_KEYS[(stageNum * 5 + i * 3 + ((seed >> (i * 4)) % 7)) % ALL_TWIST_KEYS.length];
+            if (!twists.includes(tw)) twists.push(tw);
+        }
+        if (track === 'DUAL_RING' && !twists.includes('RING_SWAP')) {
+            twists[0] = 'RING_SWAP';
         }
 
-        // Game State Variables
-        let score = 0;
-        let level = 1;
-        let taps = 0;
-        let highestTap = localStorage.getItem('highestTap') || 0;
-        let gameState = 'START';
-        let currentPlaceIndex = 0;
-        let comboStreak = 0;
-        let multiplier = 1;
-        let colorHue = 180;
-        let angle = 0;
-        let phase = 0;
-        let cameraAngle = 0;
-        let targetCameraAngle = 0;
+        const hue = (stageNum * 47) % 360;
+        const primary = `hsl(${hue}, 100%, 56%)`;
+        const secondary = `hsl(${(hue + 140) % 360}, 100%, 58%)`;
+        const accent = `hsl(${(hue + 240) % 360}, 100%, 58%)`;
+        // Smooth asymptotic speed scaling so Stage 500 is still exciting and playable
+        const baseSpeed = 0.40 + 0.24 * (1 - Math.exp(-(stageNum - 10) * 0.08));
 
-        document.getElementById('highestVal').innerText = highestTap;
+        return {
+            stage: stageNum,
+            name: `${prefix} ${noun} ∞`,
+            track,
+            illusion,
+            twists,
+            primary,
+            secondary,
+            accent,
+            baseSpeed
+        };
+    }
 
-        // 12 Optical Illusion Biomes matching Poster Aesthetics
-        const places = [
-            { name: "PENROSE VORTEX", difficulty: "NORMAL", color: "#00E5FF" },
-            { name: "NEON CAFÉ MATRIX", difficulty: "HARD", color: "#FF007A" },
-            { name: "HYPNOTIC SPIRAL VOID", difficulty: "EXPERT", color: "#9D00FF" },
-            { name: "MOIRÉ KALEIDOSCOPE", difficulty: "INSANE", color: "#76FF03" },
-            { name: "SCINTILLATION GRID", difficulty: "HARD", color: "#FFAB00" },
-            { name: "AMES PERSPECTIVE HALL", difficulty: "EXPERT", color: "#00E5FF" },
-            { name: "INFINITY HYPER-TUBE", difficulty: "INSANE", color: "#FF007A" },
-            { name: "QUANTUM PRISM", difficulty: "GODLIKE", color: "#9D00FF" },
-            { name: "ZEISS WAVE RIPPLE", difficulty: "EXPERT", color: "#76FF03" },
-            { name: "NECKER HYPERCUBE", difficulty: "INSANE", color: "#00E5FF" },
-            { name: "KANIZSA STAR VOID", difficulty: "HARD", color: "#FF007A" },
-            { name: "CHUBB LUMINANCE TUNNEL", difficulty: "GODLIKE", color: "#FFAB00" }
-        ];
+    // ---------- Parametric Track Geometry Evaluator ----------
+    function evaluateTrackPoint(trackType, tNorm, radius, ringIndex = 0, timeSec = 0) {
+        const a = tNorm * Math.PI * 2;
+        let x = 0, y = 0;
 
-        let particles = [];
-        let shockwaves = [];
-        let floatingCubes = [];
-
-        // Generate ambient floating 3D wireframe cubes
-        for (let i = 0; i < 25; i++) {
-            floatingCubes.push({
-                x: Math.random() * window.innerWidth,
-                y: Math.random() * window.innerHeight,
-                size: Math.random() * 24 + 8,
-                rot: Math.random() * Math.PI * 2,
-                speedRot: (Math.random() - 0.5) * 0.03,
-                speedY: Math.random() * 1.5 + 0.5,
-                color: i % 2 === 0 ? '#00E5FF' : '#FF007A'
-            });
+        switch (trackType) {
+            case 'ORBIT': {
+                x = Math.cos(a) * radius;
+                y = Math.sin(a) * radius;
+                break;
+            }
+            case 'DUAL_RING': {
+                const r = ringIndex === 0 ? radius * 1.05 : radius * 0.62;
+                x = Math.cos(a) * r;
+                y = Math.sin(a) * r;
+                break;
+            }
+            case 'PENROSE': {
+                // Rounded equilateral triangle
+                const sides = 3;
+                const seg = (tNorm * sides) % sides;
+                const idx = Math.floor(seg);
+                const frac = seg - idx;
+                const a1 = (idx * Math.PI * 2) / sides - Math.PI / 2;
+                const a2 = ((idx + 1) * Math.PI * 2) / sides - Math.PI / 2;
+                const r = radius * 1.12;
+                const p1x = Math.cos(a1) * r, p1y = Math.sin(a1) * r;
+                const p2x = Math.cos(a2) * r, p2y = Math.sin(a2) * r;
+                // Subtle organic curve bulge for mind-bending feel
+                const bulge = Math.sin(frac * Math.PI) * radius * 0.14;
+                const midAngle = (a1 + a2) / 2;
+                x = p1x + (p2x - p1x) * frac + Math.cos(midAngle) * bulge;
+                y = p1y + (p2y - p1y) * frac + Math.sin(midAngle) * bulge;
+                break;
+            }
+            case 'TESSERACT': {
+                // Rounded diamond / rotated square with subtle breathing
+                const sides = 4;
+                const seg = (tNorm * sides) % sides;
+                const idx = Math.floor(seg);
+                const frac = seg - idx;
+                const rot = Math.sin(timeSec * 0.7) * 0.18;
+                const a1 = (idx * Math.PI * 2) / sides + Math.PI / 4 + rot;
+                const a2 = ((idx + 1) * Math.PI * 2) / sides + Math.PI / 4 + rot;
+                const r = radius * 1.08;
+                x = (Math.cos(a1) + (Math.cos(a2) - Math.cos(a1)) * frac) * r;
+                y = (Math.sin(a1) + (Math.sin(a2) - Math.sin(a1)) * frac) * r;
+                break;
+            }
+            case 'HEXAPRISM': {
+                const sides = 6;
+                const seg = (tNorm * sides) % sides;
+                const idx = Math.floor(seg);
+                const frac = seg - idx;
+                const a1 = (idx * Math.PI * 2) / sides;
+                const a2 = ((idx + 1) * Math.PI * 2) / sides;
+                const r = radius * 1.02;
+                x = (Math.cos(a1) + (Math.cos(a2) - Math.cos(a1)) * frac) * r;
+                y = (Math.sin(a1) + (Math.sin(a2) - Math.sin(a1)) * frac) * r;
+                break;
+            }
+            case 'MOBIUS': {
+                // Figure-8 Lemniscate of Gerono
+                x = Math.sin(a) * radius * 1.18;
+                y = Math.sin(a) * Math.cos(a) * radius * 1.15;
+                break;
+            }
+            case 'STAR_WAVE': {
+                const wave = 1 + 0.24 * Math.cos(a * 5);
+                x = Math.cos(a) * radius * wave;
+                y = Math.sin(a) * radius * wave;
+                break;
+            }
+            case 'SPIRAL': {
+                const r = radius * (0.76 + 0.26 * Math.sin(a * 2 + timeSec * 1.3));
+                x = Math.cos(a) * r;
+                y = Math.sin(a) * r;
+                break;
+            }
+            default: {
+                x = Math.cos(a) * radius;
+                y = Math.sin(a) * radius;
+            }
         }
+        return { x, y };
+    }
 
-        // Web Audio Synth Tones
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        let audioCtx = null;
-        const freqs = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+    // ---------- Harmonic Web Audio Synthesizer ----------
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let isMuted = localStorage.getItem('mindbend_muted') === '1';
 
-        function playTone(tapIndex) {
-            try {
-                if (!audioCtx) audioCtx = new AudioContext();
+    const PENTATONIC = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+
+    function ensureAudio() {
+        if (!audioCtx && AudioCtx) audioCtx = new AudioCtx();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTapChord(tapNum, isPerfect, combo) {
+        if (isMuted) return;
+        try {
+            ensureAudio();
+            const now = audioCtx.currentTime;
+            const idx = (tapNum + Math.floor(combo / 3)) % PENTATONIC.length;
+            const root = PENTATONIC[idx];
+
+            // Main crystalline bell
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = isPerfect ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(root, now);
+            if (isPerfect) osc.frequency.exponentialRampToValueAtTime(root * 1.015, now + 0.12);
+
+            gain.gain.setValueAtTime(isPerfect ? 0.28 : 0.20, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.33);
+
+            // Harmonic fifth shimmer on Perfect
+            if (isPerfect) {
+                const harm = audioCtx.createOscillator();
+                const hGain = audioCtx.createGain();
+                harm.type = 'sine';
+                harm.frequency.setValueAtTime(root * 1.5, now + 0.02);
+                hGain.gain.setValueAtTime(0.14, now + 0.02);
+                hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                harm.connect(hGain);
+                hGain.connect(audioCtx.destination);
+                harm.start(now + 0.02);
+                harm.stop(now + 0.4);
+            }
+
+            // Tactile sub-bass thump
+            const sub = audioCtx.createOscillator();
+            const sGain = audioCtx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(115, now);
+            sub.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+            sGain.gain.setValueAtTime(0.24, now);
+            sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            sub.connect(sGain);
+            sGain.connect(audioCtx.destination);
+            sub.start(now);
+            sub.stop(now + 0.16);
+        } catch (e) {}
+    }
+
+    function playStageWarpSound() {
+        if (isMuted) return;
+        try {
+            ensureAudio();
+            const now = audioCtx.currentTime;
+            [0, 0.06, 0.12, 0.18].forEach((offset, i) => {
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                const freq = freqs[tapIndex % freqs.length] * (1 + (comboStreak % 5) * 0.05);
-
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-
-                gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
-
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(PENTATONIC[(i * 2) % PENTATONIC.length] * 1.25, now + offset);
+                gain.gain.setValueAtTime(0.18, now + offset);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.42);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
+                osc.start(now + offset);
+                osc.stop(now + offset + 0.44);
+            });
+        } catch (e) {}
+    }
 
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.25);
-            } catch (e) {}
-        }
+    function playMissSound() {
+        if (isMuted) return;
+        try {
+            ensureAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(165, now);
+            osc.frequency.exponentialRampToValueAtTime(55, now + 0.25);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.27);
+        } catch (e) {}
+    }
 
-        // Tap Event Listener
-        window.addEventListener('pointerdown', (e) => {
-            if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON') return;
+    // ---------- Game State ----------
+    const state = {
+        mode: 'ARCADE', // ARCADE | ZEN
+        selectedStartStage: 1,
+        phase: 'START', // START | PLAYING | GAME_OVER
+        score: 0,
+        bestScore: parseInt(localStorage.getItem('mindbend_best_score') || '0', 10),
+        taps: 0,
+        perfectTaps: 0,
+        combo: 0,
+        multiplier: 1,
+        shields: 3,
+        maxShields: 3,
+        stage: 1,
+        levelInStage: 1,
+        levelsPerStage: 3,
+        hitsInLevel: 0,
+        hitsNeeded: 4,
 
-            if (gameState === 'START' || gameState === 'GAME_OVER') {
-                gameState = 'PLAYING';
-                score = 0;
-                taps = 0;
-                level = 1;
-                comboStreak = 0;
-                multiplier = 1;
-                currentPlaceIndex = 0;
-                updatePlaceBadge();
-            } else if (gameState === 'PLAYING') {
-                taps++;
-                comboStreak++;
-                multiplier = Math.min(8, 1 + Math.floor(comboStreak / 4));
-                score += 50 * multiplier;
-                level = 1 + Math.floor(taps / 8);
+        // Orb & Gate kinematics
+        orbT: 0,
+        orbDir: 1, // 1 or -1
+        orbRing: 0, // 0 outer, 1 inner (for DUAL_RING)
+        trail: [],
+        gates: [], // { t, ring, isDecoy, isPolarityFlip, width, pulse }
 
-                targetCameraAngle += (Math.random() > 0.5 ? 45 : -45);
+        // Camera & FX
+        timeSec: 0,
+        camRot: 0,
+        targetCamRot: 0,
+        camScale: 1,
+        targetCamScale: 1,
+        chromaFlash: 0,
+        invertFlash: 0,
+        portalFlash: 0,
+        shake: 0,
+        hitStopSec: 0,
 
-                if (taps % 8 === 0) {
-                    currentPlaceIndex = (currentPlaceIndex + 1) % places.length;
-                    updatePlaceBadge();
-                }
+        particles: [],
+        shockwaves: [],
+        popups: [],
+        stars: [],
+        cubes: []
+    };
 
-                playTone(taps);
+    // Init background stars & 3D floating cubes
+    for (let i = 0; i < 85; i++) {
+        state.stars.push({
+            angle: Math.random() * Math.PI * 2,
+            dist: Math.random(),
+            speed: 0.15 + Math.random() * 0.45,
+            size: Math.random() * 2.2 + 0.6
+        });
+    }
+    for (let i = 0; i < 16; i++) {
+        state.cubes.push({
+            x: Math.random(),
+            y: Math.random(),
+            z: 0.3 + Math.random() * 0.9,
+            size: 14 + Math.random() * 24,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 1.4
+        });
+    }
 
-                if (taps > highestTap) {
-                    highestTap = taps;
-                    localStorage.setItem('highestTap', highestTap);
-                }
+    // ---------- UI References & Helpers ----------
+    const elScore = document.getElementById('scoreVal');
+    const elStage = document.getElementById('stageVal');
+    const elCombo = document.getElementById('comboVal');
+    const elBest = document.getElementById('bestVal');
+    const elShields = document.getElementById('shieldsRow');
+    const elStagePill = document.getElementById('stagePill');
+    const elStageFill = document.getElementById('stageFill');
+    const elTwistPill = document.getElementById('twistPill');
+    const elIllusionBadge = document.getElementById('illusionBadge');
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const muteBtn = document.getElementById('muteBtn');
+    const stageGrid = document.getElementById('stageGrid');
 
-                spawnParticles(e.clientX, e.clientY);
-                shockwaves.push({ x: e.clientX, y: e.clientY, r: 10, maxR: 180, a: 1 });
+    function syncMuteIcon() {
+        muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    }
+    syncMuteIcon();
+    muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        isMuted = !isMuted;
+        localStorage.setItem('mindbend_muted', isMuted ? '1' : '0');
+        syncMuteIcon();
+    });
+
+    // Populate Starting Stage selector chips (Stages 1..10 + Stage 15 Infinity)
+    const quickStages = [...SIGNATURE_STAGES.map(s => s.stage), 15, 25];
+    quickStages.forEach(num => {
+        const cfg = getStageConfig(num);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'stage-chip' + (num === state.selectedStartStage ? ' selected' : '');
+        btn.innerHTML = `<span>STAGE ${num}</span>${cfg.name}`;
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.selectedStartStage = num;
+            document.querySelectorAll('.stage-chip').forEach(c => c.classList.remove('selected'));
+            btn.classList.add('selected');
+            updateHud();
+        });
+        stageGrid.appendChild(btn);
+    });
+
+    const stageDrawer = document.getElementById('stageDrawer');
+    document.getElementById('toggleStagesBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        stageDrawer.classList.toggle('open');
+    });
+
+    document.getElementById('modeArcadeBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.mode = 'ARCADE';
+        document.getElementById('modeArcadeBtn').classList.add('selected');
+        document.getElementById('modeZenBtn').classList.remove('selected');
+        updateHud();
+    });
+    document.getElementById('modeZenBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.mode = 'ZEN';
+        document.getElementById('modeZenBtn').classList.add('selected');
+        document.getElementById('modeArcadeBtn').classList.remove('selected');
+        updateHud();
+    });
+
+    function updateHud() {
+        const cfg = getStageConfig(state.phase === 'START' ? state.selectedStartStage : state.stage);
+        elScore.textContent = state.score.toLocaleString();
+        elStage.textContent = state.phase === 'START' ? state.selectedStartStage : state.stage;
+        elCombo.textContent = `${state.multiplier}x`;
+        elBest.textContent = state.bestScore.toLocaleString();
+
+        const pips = elShields.querySelectorAll('.shield-pip');
+        pips.forEach((p, idx) => {
+            if (state.mode === 'ZEN') {
+                p.classList.add('active');
+                p.style.background = '#76FF03';
+            } else {
+                p.style.background = '';
+                p.classList.toggle('active', idx < state.shields);
             }
-
-            document.getElementById('scoreVal').innerText = score;
-            document.getElementById('levelVal').innerText = `Lv.${level}`;
-            document.getElementById('tapsVal').innerText = taps;
-            document.getElementById('highestVal').innerText = highestTap;
-            document.getElementById('levelBadge').innerText = `MIND BEND • LEVEL ${level}`;
         });
 
-        function updatePlaceBadge() {
-            const place = places[currentPlaceIndex];
-            const badge = document.getElementById('placeBadge');
-            badge.innerText = `LOCATION: ${place.name} (${place.difficulty})`;
-            badge.style.borderColor = place.color;
-            badge.style.color = place.color;
-            badge.style.boxShadow = `0 4px 20px ${place.color}66`;
+        elStagePill.textContent = `STAGE ${cfg.stage} • LV.${state.levelInStage} • ${cfg.name}`;
+        elStagePill.style.borderColor = cfg.primary;
+        const pct = Math.min(100, Math.round((state.hitsInLevel / state.hitsNeeded) * 100));
+        elStageFill.style.width = `${pct}%`;
+
+        if (cfg.twists.length > 0) {
+            elTwistPill.style.display = 'inline-block';
+            elTwistPill.textContent = '⚡ ' + cfg.twists.map(t => TWISTS[t] || t).join(' + ');
+        } else {
+            elTwistPill.style.display = 'none';
         }
 
-        function spawnParticles(x, y) {
-            for (let i = 0; i < 24; i++) {
-                const a = Math.random() * Math.PI * 2;
-                const spd = Math.random() * 9 + 4;
-                particles.push({
-                    x: x,
-                    y: y,
-                    vx: Math.cos(a) * spd,
-                    vy: Math.sin(a) * spd,
-                    r: Math.random() * 6 + 3,
-                    a: 1,
-                    hue: (colorHue + Math.random() * 60) % 360
-                });
+        elIllusionBadge.textContent = `${cfg.illusion.replace('_', ' ')} • ${cfg.track.replace('_', ' ')}`;
+        elIllusionBadge.style.color = cfg.primary;
+        elIllusionBadge.style.borderColor = cfg.primary;
+    }
+
+    // ---------- Gate Spawning ----------
+    function wrapT(t) {
+        return ((t % 1) + 1) % 1;
+    }
+
+    function angularDist(a, b) {
+        const d = Math.abs(wrapT(a) - wrapT(b));
+        return Math.min(d, 1 - d);
+    }
+
+    function spawnNextGates() {
+        const cfg = getStageConfig(state.stage);
+        state.gates = [];
+
+        // Place main gate 0.30..0.55 ahead in current spin direction
+        const offset = 0.28 + Math.random() * 0.28;
+        const mainT = wrapT(state.orbT + state.orbDir * offset);
+        const gateWidth = Math.max(0.055, 0.092 - state.stage * 0.0022);
+        const nextRing = cfg.track === 'DUAL_RING' ? (state.orbRing === 0 ? 1 : 0) : 0;
+
+        state.gates.push({
+            t: mainT,
+            ring: nextRing,
+            isDecoy: false,
+            isPolarityFlip: cfg.twists.includes('REVERSE') && Math.random() < 0.65,
+            width: gateWidth,
+            passed: false,
+            entered: false
+        });
+
+        // Phantom decoy gate when PHANTOM twist is active
+        if (cfg.twists.includes('PHANTOM')) {
+            const decoyT = wrapT(mainT + 0.33 + Math.random() * 0.22);
+            state.gates.push({
+                t: decoyT,
+                ring: nextRing,
+                isDecoy: true,
+                isPolarityFlip: false,
+                width: gateWidth,
+                passed: false,
+                entered: false
+            });
+        }
+    }
+
+    function startNewRun() {
+        ensureAudio();
+        state.phase = 'PLAYING';
+        state.score = 0;
+        state.taps = 0;
+        state.perfectTaps = 0;
+        state.combo = 0;
+        state.multiplier = 1;
+        state.shields = state.maxShields;
+        state.stage = state.selectedStartStage;
+        state.levelInStage = 1;
+        state.hitsInLevel = 0;
+        state.hitsNeeded = 4 + Math.min(4, Math.floor(state.stage / 3));
+        state.orbT = 0;
+        state.orbDir = 1;
+        state.orbRing = 0;
+        state.trail = [];
+        state.particles = [];
+        state.shockwaves = [];
+        state.popups = [];
+        state.targetCamRot = 0;
+        state.camScale = 1.08;
+        state.portalFlash = 0.8;
+
+        spawnNextGates();
+        startOverlay.classList.add('hidden');
+        gameOverOverlay.classList.add('hidden');
+        updateHud();
+        playStageWarpSound();
+    }
+
+    document.getElementById('startBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        startNewRun();
+    });
+    document.getElementById('retryBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        startNewRun();
+    });
+    document.getElementById('menuBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.phase = 'START';
+        gameOverOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+        updateHud();
+    });
+
+    // ---------- Effects Helpers ----------
+    function spawnBurst(x, y, color, count = 24, speedMul = 1) {
+        for (let i = 0; i < count; i++) {
+            const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+            const spd = (120 + Math.random() * 280) * speedMul;
+            state.particles.push({
+                x, y,
+                vx: Math.cos(a) * spd,
+                vy: Math.sin(a) * spd,
+                r: 2.5 + Math.random() * 4.5,
+                life: 0.45 + Math.random() * 0.35,
+                maxLife: 0.8,
+                color
+            });
+        }
+    }
+
+    function addPopup(x, y, text, color) {
+        state.popups.push({ x, y, text, color, life: 0.9, maxLife: 0.9 });
+    }
+
+    function getCurrentRadius() {
+        return Math.min(W, H) * 0.27;
+    }
+
+    function getOrbScreenPos() {
+        const cfg = getStageConfig(state.stage);
+        const R = getCurrentRadius();
+        const pt = evaluateTrackPoint(cfg.track, state.orbT, R, state.orbRing, state.timeSec);
+        return rotatePointToScreen(pt.x, pt.y);
+    }
+
+    function rotatePointToScreen(lx, ly) {
+        const rad = (state.camRot * Math.PI) / 180;
+        const c = Math.cos(rad);
+        const s = Math.sin(rad);
+        const rx = (lx * c - ly * s) * state.camScale;
+        const ry = (lx * s + ly * c) * state.camScale;
+        return { x: W / 2 + rx, y: H / 2 + ry };
+    }
+
+    function damageOrResetCombo(reasonText) {
+        playMissSound();
+        state.combo = 0;
+        state.multiplier = 1;
+        state.shake = 16;
+        state.chromaFlash = 1.0;
+
+        const orbPos = getOrbScreenPos();
+        addPopup(orbPos.x, orbPos.y - 26, reasonText, '#FF3D5A');
+
+        if (state.mode === 'ZEN') {
+            spawnNextGates();
+            updateHud();
+            return;
+        }
+
+        state.shields--;
+        if (state.shields <= 0) {
+            triggerGameOver();
+        } else {
+            spawnNextGates();
+            updateHud();
+        }
+    }
+
+    function triggerGameOver() {
+        state.phase = 'GAME_OVER';
+        let isNewBest = false;
+        if (state.score > state.bestScore) {
+            state.bestScore = state.score;
+            localStorage.setItem('mindbend_best_score', String(state.bestScore));
+            isNewBest = true;
+        }
+
+        document.getElementById('goScore').textContent = state.score.toLocaleString();
+        document.getElementById('goStage').textContent = `STAGE ${state.stage} (LV.${state.levelInStage})`;
+        document.getElementById('goTaps').textContent = `${state.perfectTaps} / ${state.taps}`;
+        document.getElementById('goBest').textContent = state.bestScore.toLocaleString();
+        document.getElementById('newRecordBadge').style.display = isNewBest ? 'block' : 'none';
+        gameOverOverlay.classList.remove('hidden');
+        updateHud();
+    }
+
+    function advanceLevelOrStage() {
+        state.hitsInLevel++;
+        if (state.hitsInLevel < state.hitsNeeded) return;
+
+        // Level Up!
+        state.hitsInLevel = 0;
+        state.levelInStage++;
+        if (state.levelInStage > state.levelsPerStage) {
+            // Stage Warp!
+            state.levelInStage = 1;
+            state.stage++;
+            state.hitsNeeded = 4 + Math.min(6, Math.floor(state.stage / 2));
+            if (state.mode === 'ARCADE' && state.shields < state.maxShields) {
+                state.shields++;
+            }
+            state.portalFlash = 1.0;
+            state.chromaFlash = 1.0;
+            state.targetCamRot += 90;
+            state.camScale = 1.15;
+            playStageWarpSound();
+
+            const cfg = getStageConfig(state.stage);
+            state.shockwaves.push({ x: W / 2, y: H / 2, r: 20, maxR: Math.max(W, H) * 0.7, a: 1, color: cfg.primary, line: 8 });
+            addPopup(W / 2, H / 2 - 40, `STAGE ${state.stage}: ${cfg.name}`, cfg.accent);
+        } else {
+            state.portalFlash = 0.45;
+            addPopup(W / 2, H / 2 - 30, `LEVEL ${state.levelInStage}!`, '#76FF03');
+        }
+    }
+
+    // ---------- Input Handler (Tap / Click / Spacebar) ----------
+    function handleTapInput(clientX, clientY) {
+        if (state.phase !== 'PLAYING') return;
+        const cfg = getStageConfig(state.stage);
+
+        // Find closest gate
+        const realGate = state.gates.find(g => !g.isDecoy);
+        const decoyGate = state.gates.find(g => g.isDecoy);
+        if (!realGate) return;
+
+        // Check if tapped on a decoy
+        if (decoyGate && angularDist(state.orbT, decoyGate.t) <= decoyGate.width * 0.95) {
+            damageOrResetCombo('PHANTOM DECOY!');
+            return;
+        }
+
+        const dist = angularDist(state.orbT, realGate.t);
+        const orbPos = getOrbScreenPos();
+
+        if (dist <= realGate.width) {
+            const isPerfect = dist <= realGate.width * 0.42;
+            state.taps++;
+            if (isPerfect) state.perfectTaps++;
+            state.combo++;
+            state.multiplier = Math.min(16, 1 + Math.floor(state.combo / 3));
+
+            const points = (isPerfect ? 120 : 60) * state.multiplier;
+            state.score += points;
+            if (state.score > state.bestScore) {
+                state.bestScore = state.score;
+                localStorage.setItem('mindbend_best_score', String(state.bestScore));
+            }
+
+            // Mind-bend reality reactions!
+            if (realGate.isPolarityFlip) {
+                state.orbDir *= -1;
+            }
+            if (cfg.track === 'DUAL_RING' || cfg.twists.includes('RING_SWAP')) {
+                state.orbRing = realGate.ring;
+            }
+            if (cfg.twists.includes('CHROMA_PULSE') && isPerfect) {
+                state.invertFlash = 0.55;
+            }
+
+            state.targetCamRot += (state.orbDir > 0 ? 1 : -1) * (isPerfect ? 36 : 22);
+            state.camScale = isPerfect ? 1.09 : 1.045;
+            state.chromaFlash = isPerfect ? 0.95 : 0.45;
+            state.shake = isPerfect ? 9 : 4;
+            if (isPerfect) state.hitStopSec = 0.022;
+
+            playTapChord(state.taps, isPerfect, state.combo);
+
+            const fxColor = isPerfect ? cfg.accent : cfg.primary;
+            spawnBurst(orbPos.x, orbPos.y, fxColor, isPerfect ? 32 : 18, isPerfect ? 1.25 : 0.9);
+            state.shockwaves.push({ x: orbPos.x, y: orbPos.y, r: 8, maxR: isPerfect ? 210 : 135, a: 1, color: fxColor, line: isPerfect ? 6 : 4 });
+            if (clientX != null && clientY != null) {
+                state.shockwaves.push({ x: clientX, y: clientY, r: 6, maxR: 110, a: 0.75, color: cfg.secondary, line: 3 });
+            }
+
+            const label = realGate.isPolarityFlip ? `FLIP! +${points}` : (isPerfect ? `MIND BENT! +${points}` : `LOCK +${points}`);
+            addPopup(orbPos.x, orbPos.y - 24, label, fxColor);
+
+            advanceLevelOrStage();
+            spawnNextGates();
+            updateHud();
+        } else {
+            damageOrResetCombo('OFF PHASE!');
+        }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase === 'START') {
+            startNewRun();
+        } else if (state.phase === 'PLAYING') {
+            handleTapInput(e.clientX, e.clientY);
+        }
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+            if (state.phase === 'PLAYING') {
+                e.preventDefault();
+                handleTapInput(null, null);
+            } else if (state.phase === 'START' && !startOverlay.classList.contains('hidden')) {
+                e.preventDefault();
+                startNewRun();
+            } else if (state.phase === 'GAME_OVER') {
+                e.preventDefault();
+                startNewRun();
             }
         }
+    });
 
-        // 60FPS Render Loop
-        function gameLoop() {
-            cameraAngle += (targetCameraAngle - cameraAngle) * 0.1;
-            colorHue = (colorHue + 0.5) % 360;
+    // ---------- Optical Illusion Backdrop Renderers ----------
+    function drawIllusionBackdrop(cfg, cx, cy, R) {
+        const t = state.timeSec;
+        const speedBoost = 1 + state.multiplier * 0.06;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((state.camRot * 0.55 * Math.PI) / 180);
 
-            const primaryColor = '#00E5FF';
-            const secondaryColor = '#FF007A';
-            const accentColor = '#76FF03';
-
-            ctx.fillStyle = '#040612';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            angle += 0.025;
-            phase += 0.05;
-
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
-
-            // Draw Floating Background Cubes
-            floatingCubes.forEach(c => {
-                c.y -= c.speedY;
-                c.rot += c.speedRot;
-                if (c.y < -40) {
-                    c.y = canvas.height + 40;
-                    c.x = Math.random() * canvas.width;
-                }
-                ctx.save();
-                ctx.translate(c.x, c.y);
-                ctx.rotate(c.rot);
-                ctx.strokeStyle = c.color;
-                ctx.lineWidth = 1.5;
-                ctx.strokeRect(-c.size / 2, -c.size / 2, c.size, c.size);
-                ctx.restore();
-            });
-
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(cameraAngle * Math.PI / 180);
-
-            // Draw Dynamic Hypnotic Vortex Illusion
-            if (currentPlaceIndex === 0 || currentPlaceIndex === 2) {
-                ctx.rotate(angle);
-                for (let i = 0; i < 16; i++) {
-                    const r = 220 - i * 12;
-                    ctx.strokeStyle = i % 2 === 0 ? primaryColor : secondaryColor;
-                    ctx.lineWidth = 6;
+        switch (cfg.illusion) {
+            case 'PENROSE_LOOP': {
+                ctx.rotate(t * 0.35 * speedBoost);
+                for (let layer = 0; layer < 6; layer++) {
+                    const s = Math.min(W, H) * (0.46 - layer * 0.065);
+                    ctx.strokeStyle = layer % 2 === 0 ? cfg.primary : cfg.secondary;
+                    ctx.globalAlpha = 0.24 + (layer === 0 ? 0.12 : 0);
+                    ctx.lineWidth = Math.max(2, 11 - layer * 1.5);
                     ctx.beginPath();
-                    ctx.arc(0, 0, r, i * 0.2, i * 0.2 + Math.PI * 1.5);
+                    for (let k = 0; k < 3; k++) {
+                        const a = (k * Math.PI * 2) / 3 - Math.PI / 2;
+                        const px = Math.cos(a) * s;
+                        const py = Math.sin(a) * s;
+                        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
                     ctx.stroke();
                 }
-            } else if (currentPlaceIndex === 1 || currentPlaceIndex === 6) {
-                ctx.rotate(-angle * 1.5);
-                for (let i = 0; i < 12; i++) {
-                    const size = i * 22;
-                    ctx.strokeStyle = i % 2 === 0 ? primaryColor : accentColor;
-                    ctx.lineWidth = 4;
-                    ctx.strokeRect(-size, -size, size * 2, size * 2);
+                break;
+            }
+            case 'FRASER_VORTEX': {
+                ctx.rotate(-t * 0.4 * speedBoost);
+                const maxR = Math.min(W, H) * 0.52;
+                for (let ring = 2; ring <= 11; ring++) {
+                    const rad = maxR * (ring / 11);
+                    const segs = ring * 6;
+                    ctx.strokeStyle = ring % 2 === 0 ? cfg.primary : cfg.secondary;
+                    ctx.globalAlpha = 0.32;
+                    ctx.lineWidth = 2.5;
+                    for (let s = 0; s < segs; s++) {
+                        const a1 = (Math.PI * 2 * s) / segs;
+                        const a2 = a1 + 0.38;
+                        ctx.beginPath();
+                        ctx.moveTo(Math.cos(a1) * (rad - 11), Math.sin(a1) * (rad - 11));
+                        ctx.lineTo(Math.cos(a2) * (rad + 11), Math.sin(a2) * (rad + 11));
+                        ctx.stroke();
+                    }
                 }
-            } else if (currentPlaceIndex === 3 || currentPlaceIndex === 8) {
-                ctx.rotate(angle);
-                for (let i = 0; i < 32; i++) {
-                    const a = (Math.PI * 2 * i) / 32;
-                    ctx.strokeStyle = secondaryColor;
+                break;
+            }
+            case 'CAFE_WALL': {
+                const rows = 12;
+                const rowH = Math.max(W, H) * 1.4 / rows;
+                const tileW = 68;
+                const startY = -Math.max(W, H) * 0.7;
+                for (let r = 0; r < rows; r++) {
+                    const y = startY + r * rowH;
+                    const shift = Math.sin(t * 1.4 + r * 0.75) * 38 + (r % 2) * (tileW * 0.5);
+                    ctx.strokeStyle = cfg.primary;
+                    ctx.globalAlpha = 0.25;
                     ctx.lineWidth = 2;
                     ctx.beginPath();
+                    ctx.moveTo(-W, y);
+                    ctx.lineTo(W, y);
+                    ctx.stroke();
+                    for (let x = -W + (shift % tileW); x < W; x += tileW * 2) {
+                        ctx.fillStyle = r % 2 === 0 ? cfg.secondary : cfg.primary;
+                        ctx.globalAlpha = 0.11;
+                        ctx.fillRect(x, y + 2, tileW - 4, rowH - 4);
+                    }
+                }
+                break;
+            }
+            case 'MOIRE_MATRIX': {
+                const rays = 44;
+                const len = Math.max(W, H);
+                ctx.save();
+                ctx.rotate(t * 0.3);
+                ctx.strokeStyle = cfg.primary;
+                ctx.globalAlpha = 0.22;
+                ctx.lineWidth = 2;
+                for (let i = 0; i < rays; i++) {
+                    const a = (Math.PI * 2 * i) / rays;
+                    ctx.beginPath();
                     ctx.moveTo(0, 0);
-                    ctx.lineTo(Math.cos(a) * cx, Math.sin(a) * cy);
+                    ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
                     ctx.stroke();
                 }
-            } else {
-                ctx.rotate(angle * 2);
-                for (let i = 0; i < 14; i++) {
-                    ctx.strokeStyle = `hsl(${(colorHue + i * 25) % 360}, 100%, 50%)`;
-                    ctx.lineWidth = 5;
+                ctx.restore();
+                ctx.save();
+                ctx.rotate(-t * 0.45 + Math.sin(t) * 0.12);
+                ctx.strokeStyle = cfg.secondary;
+                ctx.globalAlpha = 0.24;
+                ctx.lineWidth = 2;
+                for (let i = 0; i < rays; i++) {
+                    const a = (Math.PI * 2 * i) / rays;
                     ctx.beginPath();
-                    ctx.arc(0, 0, i * 18, 0, Math.PI * 2);
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+                    ctx.stroke();
+                }
+                ctx.restore();
+                break;
+            }
+            case 'HERMANN_GRID': {
+                const step = 88;
+                const span = Math.max(W, H) * 0.85;
+                for (let x = -span; x <= span; x += step) {
+                    ctx.fillStyle = cfg.primary;
+                    ctx.globalAlpha = 0.09;
+                    ctx.fillRect(x - 10, -span, 20, span * 2);
+                }
+                for (let y = -span; y <= span; y += step) {
+                    ctx.fillStyle = cfg.secondary;
+                    ctx.globalAlpha = 0.09;
+                    ctx.fillRect(-span, y - 10, span * 2, 20);
+                }
+                for (let x = -span; x <= span; x += step) {
+                    for (let y = -span; y <= span; y += step) {
+                        const pulse = 0.5 + 0.5 * Math.sin(t * 4 + (x + y) * 0.02);
+                        ctx.fillStyle = cfg.accent;
+                        ctx.globalAlpha = 0.25 * pulse;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 5 + 4 * pulse, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                break;
+            }
+            case 'AMES_HALL': {
+                const diag = Math.max(W, H);
+                ctx.strokeStyle = cfg.secondary;
+                ctx.globalAlpha = 0.22;
+                ctx.lineWidth = 2;
+                [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx, sy]) => {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(sx * diag, sy * diag);
+                    ctx.stroke();
+                });
+                for (let d = 1; d <= 8; d++) {
+                    const z = ((d / 8 + t * 0.22) % 1);
+                    const w = W * 0.45 * z;
+                    const h = H * 0.42 * z;
+                    const skew = Math.sin(t * 1.5 + d) * 0.25;
+                    ctx.strokeStyle = d % 2 === 0 ? cfg.primary : cfg.accent;
+                    ctx.globalAlpha = z * 0.35;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(-w, -h * (1 + skew));
+                    ctx.lineTo(w, -h * (1 - skew));
+                    ctx.lineTo(w, h * (1 - skew));
+                    ctx.lineTo(-w, h * (1 + skew));
+                    ctx.closePath();
+                    ctx.stroke();
+                }
+                break;
+            }
+            case 'INFINITY_TUBE': {
+                ctx.rotate(t * 0.5 * speedBoost);
+                for (let i = 1; i <= 11; i++) {
+                    const z = ((i / 11 + t * 0.32) % 1);
+                    const rad = Math.min(W, H) * 0.55 * z;
+                    ctx.strokeStyle = i % 2 === 0 ? cfg.primary : cfg.secondary;
+                    ctx.globalAlpha = z * 0.42;
+                    ctx.lineWidth = 2.5 + z * 2.5;
+                    ctx.beginPath();
+                    for (let s = 0; s < 8; s++) {
+                        const a = (Math.PI * 2 * s) / 8 + z * 0.6;
+                        const px = Math.cos(a) * rad;
+                        const py = Math.sin(a) * rad;
+                        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.stroke();
+                }
+                break;
+            }
+            case 'OUCHI_DRIFT': {
+                // Orthogonal illusory motion tiles
+                const size = 34;
+                const limit = Math.min(W, H) * 0.55;
+                for (let gx = -6; gx <= 6; gx++) {
+                    for (let gy = -6; gy <= 6; gy++) {
+                        const dist = Math.hypot(gx, gy);
+                        if (dist > 6.2) continue;
+                        const inCenter = dist < 2.8;
+                        const shift = inCenter ? Math.sin(t * 2.2) * 8 : Math.cos(t * 1.8) * 8;
+                        ctx.fillStyle = (gx + gy) % 2 === 0 ? cfg.primary : cfg.secondary;
+                        ctx.globalAlpha = 0.14;
+                        if (inCenter) {
+                            ctx.fillRect(gx * size + shift, gy * size, size * 0.72, size * 0.35);
+                        } else {
+                            ctx.fillRect(gx * size, gy * size + shift, size * 0.35, size * 0.72);
+                        }
+                    }
+                }
+                break;
+            }
+            case 'KALEIDOSCOPE': {
+                const petals = 12;
+                ctx.rotate(t * 0.4);
+                for (let p = 0; p < petals; p++) {
+                    ctx.save();
+                    ctx.rotate((Math.PI * 2 * p) / petals);
+                    ctx.strokeStyle = p % 2 === 0 ? cfg.primary : cfg.secondary;
+                    ctx.globalAlpha = 0.26;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    const sway = Math.sin(t * 2 + p) * 55;
+                    ctx.quadraticCurveTo(R * 0.7, sway, R * 1.9, 0);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                break;
+            }
+            default: {
+                // PRISM_VOID
+                ctx.rotate(t * 0.65 * speedBoost);
+                for (let i = 1; i <= 14; i++) {
+                    ctx.strokeStyle = `hsl(${(t * 90 + i * 28) % 360}, 100%, 55%)`;
+                    ctx.globalAlpha = 0.25;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, i * 26 + Math.sin(t * 3 + i) * 10, i * 0.3, i * 0.3 + Math.PI * 1.45);
                     ctx.stroke();
                 }
             }
-            ctx.restore();
+        }
+        ctx.restore();
+    }
 
-            // Draw Infinite Runner Track & Glowing Runner
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.strokeStyle = primaryColor;
-            ctx.lineWidth = 14;
-            ctx.shadowColor = primaryColor;
-            ctx.shadowBlur = 25;
+    // ---------- Track, Gates & Orb Renderer ----------
+    function drawTrackPass(cfg, R, colorOverride = null, offsetX = 0, offsetY = 0, alphaMul = 1) {
+        const isTroxler = cfg.twists.includes('TROXLER');
+        const troxlerAlpha = isTroxler ? (0.16 + 0.52 * (0.5 + 0.5 * Math.sin(state.timeSec * 2.2))) : 0.75;
 
+        ctx.save();
+        ctx.translate(W / 2 + offsetX, H / 2 + offsetY);
+        ctx.rotate((state.camRot * Math.PI) / 180);
+        ctx.scale(state.camScale, state.camScale);
+
+        const ringsToDraw = cfg.track === 'DUAL_RING' ? [0, 1] : [0];
+        ringsToDraw.forEach(ringIdx => {
             ctx.beginPath();
-            ctx.moveTo(0, -cy * 0.8);
-            ctx.lineTo(0, cy * 0.8);
+            const steps = 110;
+            for (let i = 0; i <= steps; i++) {
+                const pt = evaluateTrackPoint(cfg.track, i / steps, R, ringIdx, state.timeSec);
+                if (i === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.closePath();
+
+            ctx.strokeStyle = colorOverride || (ringIdx === 0 ? cfg.primary : cfg.secondary);
+            ctx.globalAlpha = troxlerAlpha * 0.26 * alphaMul;
+            ctx.lineWidth = 18;
             ctx.stroke();
 
-            const runnerY = cy * 0.4 * Math.sin(phase * 0.8);
-            ctx.fillStyle = secondaryColor;
-            ctx.shadowColor = secondaryColor;
-            ctx.shadowBlur = 35;
-            ctx.beginPath();
-            ctx.arc(0, runnerY, 20, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.globalAlpha = troxlerAlpha * alphaMul;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+        });
 
-            ctx.restore();
+        // Draw Phase Gates (plus live preview gates on START so the game is visible immediately)
+        const activeGates = state.phase === 'PLAYING'
+            ? state.gates
+            : [{ t: 0.25, ring: 0, isDecoy: false, isPolarityFlip: false, width: 0.085 },
+               { t: 0.75, ring: cfg.track === 'DUAL_RING' ? 1 : 0, isDecoy: false, isPolarityFlip: cfg.twists.includes('REVERSE'), width: 0.085 }];
+        if (!colorOverride && (state.phase === 'PLAYING' || state.phase === 'START')) {
+            activeGates.forEach(g => {
+                const samples = 14;
+                ctx.beginPath();
+                for (let i = 0; i <= samples; i++) {
+                    const gt = g.t - g.width + (2 * g.width * i) / samples;
+                    const pt = evaluateTrackPoint(cfg.track, gt, R, g.ring, state.timeSec);
+                    if (i === 0) ctx.moveTo(pt.x, pt.y);
+                    else ctx.lineTo(pt.x, pt.y);
+                }
 
-            // Draw Expanding Shockwaves
-            shockwaves.forEach((s, idx) => {
-                s.r += 7;
-                s.a -= 0.025;
-                if (s.a <= 0) shockwaves.splice(idx, 1);
-                else {
-                    ctx.strokeStyle = `rgba(0, 229, 255, ${s.a})`;
+                if (g.isDecoy) {
+                    ctx.setLineDash([6, 6]);
+                    ctx.strokeStyle = 'rgba(255, 60, 110, 0.75)';
                     ctx.lineWidth = 6;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                } else {
+                    const gateColor = g.isPolarityFlip ? cfg.secondary : cfg.accent;
+                    ctx.shadowColor = gateColor;
+                    ctx.shadowBlur = 22;
+                    ctx.strokeStyle = gateColor;
+                    ctx.lineWidth = 11;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+
+                    // Sweet-spot core marker
+                    const centerPt = evaluateTrackPoint(cfg.track, g.t, R, g.ring, state.timeSec);
+                    const pulse = 9 + Math.sin(state.timeSec * 10) * 3;
+                    ctx.fillStyle = '#FFFFFF';
                     ctx.beginPath();
-                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.arc(centerPt.x, centerPt.y, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = gateColor;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(centerPt.x, centerPt.y, pulse, 0, Math.PI * 2);
                     ctx.stroke();
                 }
             });
-
-            // Draw Particles
-            particles.forEach((p, idx) => {
-                p.x += p.vx;
-                p.y += p.vy;
-                p.a -= 0.02;
-                if (p.a <= 0) particles.splice(idx, 1);
-                else {
-                    ctx.fillStyle = `hsla(${p.hue}, 100%, 50%, ${p.a})`;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            });
-
-            // Start Screen Banner Overlay
-            if (gameState === 'START') {
-                ctx.fillStyle = 'rgba(4, 6, 18, 0.75)';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#FFFFFF';
-                ctx.font = '900 52px Segoe UI';
-                ctx.fillText('MIND BEND', cx, cy - 40);
-
-                ctx.font = '800 16px Segoe UI';
-                ctx.fillStyle = '#00E5FF';
-                ctx.fillText('FULLSCREEN OPTICAL ILLUSION RUNNER', cx, cy);
-
-                ctx.font = '900 20px Segoe UI';
-                ctx.fillStyle = '#FF007A';
-                ctx.fillText('★ TAP ANYWHERE TO RUN ★', cx, cy + 60);
-            }
-
-            requestAnimationFrame(gameLoop);
         }
 
-        gameLoop();
-    </script>
+        // Kaleidoscope mirror echoes of the orb
+        if (!colorOverride && state.phase === 'PLAYING' && cfg.twists.includes('KALEIDOSCOPE')) {
+            const pt = evaluateTrackPoint(cfg.track, state.orbT, R, state.orbRing, state.timeSec);
+            for (let m = 1; m < 4; m++) {
+                ctx.save();
+                ctx.rotate((Math.PI / 2) * m);
+                ctx.fillStyle = cfg.secondary;
+                ctx.globalAlpha = 0.25;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        ctx.restore();
+    }
+
+    // ---------- Main 60FPS Frame Loop ----------
+    let lastTimestamp = performance.now();
+
+    function tick(now) {
+        const rawDt = Math.min(0.05, (now - lastTimestamp) / 1000);
+        lastTimestamp = now;
+
+        const cfg = getStageConfig(state.phase === 'START' ? state.selectedStartStage : state.stage);
+
+        if (state.hitStopSec > 0) {
+            state.hitStopSec -= rawDt;
+        } else {
+            const dt = rawDt;
+            state.timeSec += dt;
+
+            // Smooth camera interpolation
+            state.camRot += (state.targetCamRot - state.camRot) * Math.min(1, dt * 8);
+            state.camScale += (state.targetCamScale - state.camScale) * Math.min(1, dt * 9);
+            state.targetCamScale += (1 - state.targetCamScale) * Math.min(1, dt * 5);
+
+            state.chromaFlash = Math.max(0, state.chromaFlash - dt * 2.8);
+            state.invertFlash = Math.max(0, state.invertFlash - dt * 2.4);
+            state.portalFlash = Math.max(0, state.portalFlash - dt * 1.9);
+            state.shake = Math.max(0, state.shake - dt * 36);
+
+            // Orb motion
+            if (state.phase === 'PLAYING') {
+                let speed = cfg.baseSpeed * (1 + state.levelInStage * 0.045);
+                if (cfg.twists.includes('TIME_SHEAR')) {
+                    speed *= 1 + 0.36 * Math.sin(state.timeSec * 3.1);
+                }
+                state.orbT = wrapT(state.orbT + state.orbDir * speed * dt);
+
+                // Check if orb passed completely past the active gate without tapping
+                const realGate = state.gates.find(g => !g.isDecoy);
+                if (realGate) {
+                    const dist = angularDist(state.orbT, realGate.t);
+                    if (dist <= realGate.width) {
+                        realGate.entered = true;
+                    } else if (realGate.entered && dist > realGate.width * 1.15) {
+                        damageOrResetCombo('MISSED GATE!');
+                    }
+                }
+            } else {
+                // Idle hypnotic showcase orbit on Start / Game Over
+                state.orbT = wrapT(state.orbT + 0.16 * dt);
+            }
+
+            // Record screen-space plasma ribbon trail
+            const orbPos = getOrbScreenPos();
+            state.trail.push({ x: orbPos.x, y: orbPos.y, life: 1 });
+            if (state.trail.length > 26) state.trail.shift();
+            state.trail.forEach(tr => { tr.life -= dt * 2.8; });
+
+            // Update particles
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.life -= dt;
+                if (p.life <= 0) {
+                    state.particles.splice(i, 1);
+                } else {
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vx *= 0.96;
+                    p.vy *= 0.96;
+                }
+            }
+
+            // Update shockwaves
+            for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+                const s = state.shockwaves[i];
+                s.r += dt * 420;
+                s.a = Math.max(0, 1 - s.r / s.maxR);
+                if (s.a <= 0) state.shockwaves.splice(i, 1);
+            }
+
+            // Update floating popups
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                const pop = state.popups[i];
+                pop.life -= dt;
+                pop.y -= dt * 42;
+                if (pop.life <= 0) state.popups.splice(i, 1);
+            }
+        }
+
+        // ---------- RENDER ----------
+        const shakeX = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 2 : 0;
+        const shakeY = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 2 : 0;
+
+        ctx.save();
+        ctx.translate(shakeX, shakeY);
+
+        // Background void
+        ctx.fillStyle = state.invertFlash > 0.25 ? '#F2F6FF' : '#03050F';
+        ctx.fillRect(-30, -30, W + 60, H + 60);
+
+        const cx = W / 2;
+        const cy = H / 2;
+        const R = getCurrentRadius();
+
+        // Hyperspace Starfield Warp
+        const warpSpeed = 1 + state.multiplier * 0.22;
+        state.stars.forEach(st => {
+            st.dist += rawDt * st.speed * warpSpeed * 0.35;
+            if (st.dist > 1.2) st.dist = 0.04;
+            const d = st.dist * Math.max(W, H) * 0.72;
+            const sx = cx + Math.cos(st.angle) * d;
+            const sy = cy + Math.sin(st.angle) * d;
+            ctx.fillStyle = cfg.primary;
+            ctx.globalAlpha = Math.min(0.75, st.dist * 0.8);
+            ctx.beginPath();
+            ctx.arc(sx, sy, st.size * (0.5 + st.dist), 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Floating ambient wireframe squares
+        state.cubes.forEach((c, idx) => {
+            c.y -= rawDt * 0.04 * c.z;
+            c.rot += c.vRot * rawDt;
+            if (c.y < -0.08) c.y = 1.08;
+            ctx.save();
+            ctx.translate(c.x * W, c.y * H);
+            ctx.rotate(c.rot);
+            ctx.strokeStyle = idx % 2 === 0 ? cfg.primary : cfg.secondary;
+            ctx.globalAlpha = 0.16;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(-c.size / 2, -c.size / 2, c.size, c.size);
+            ctx.restore();
+        });
+        ctx.globalAlpha = 1;
+
+        // Optical Illusion Field
+        drawIllusionBackdrop(cfg, cx, cy, R);
+
+        // Chromatic RGB Split Pass on Track during tap/warp flash
+        if (state.chromaFlash > 0.04) {
+            const split = state.chromaFlash * 10;
+            drawTrackPass(cfg, R, '#00E5FF', -split, 0, state.chromaFlash * 0.65);
+            drawTrackPass(cfg, R, '#FF007A', split, 0, state.chromaFlash * 0.65);
+        }
+
+        // Main Geometry Track & Phase Gates
+        drawTrackPass(cfg, R);
+
+        // Orb Plasma Ribbon Trail
+        for (let i = 1; i < state.trail.length; i++) {
+            const a = state.trail[i - 1];
+            const b = state.trail[i];
+            if (b.life <= 0) continue;
+            ctx.strokeStyle = cfg.accent;
+            ctx.globalAlpha = Math.max(0, b.life * 0.65);
+            ctx.lineWidth = 12 * (i / state.trail.length);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Prism Orb
+        const orbPos = getOrbScreenPos();
+        const halo = ctx.createRadialGradient(orbPos.x, orbPos.y, 2, orbPos.x, orbPos.y, 38);
+        halo.addColorStop(0, cfg.accent);
+        halo.addColorStop(0.45, cfg.secondary);
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(orbPos.x, orbPos.y, 38, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(orbPos.x, orbPos.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Shockwaves
+        state.shockwaves.forEach(s => {
+            ctx.strokeStyle = s.color;
+            ctx.globalAlpha = s.a;
+            ctx.lineWidth = s.line;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+
+        // Particles
+        state.particles.forEach(p => {
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Stage Warp Portal Flash
+        if (state.portalFlash > 0.02) {
+            const pGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(W, H) * 0.65);
+            pGrad.addColorStop(0, `rgba(255,255,255,${state.portalFlash * 0.7})`);
+            pGrad.addColorStop(0.5, `rgba(0,229,255,${state.portalFlash * 0.35})`);
+            pGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = pGrad;
+            ctx.fillRect(0, 0, W, H);
+        }
+
+        // Floating Judgment Popups
+        ctx.textAlign = 'center';
+        state.popups.forEach(pop => {
+            ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+            ctx.font = '900 18px Segoe UI, system-ui, sans-serif';
+            ctx.fillStyle = pop.color;
+            ctx.shadowColor = pop.color;
+            ctx.shadowBlur = 12;
+            ctx.fillText(pop.text, pop.x, pop.y);
+            ctx.shadowBlur = 0;
+        });
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+        requestAnimationFrame(tick);
+    }
+
+    updateHud();
+    requestAnimationFrame(tick);
+})();
+</script>
 </body>
 </html>

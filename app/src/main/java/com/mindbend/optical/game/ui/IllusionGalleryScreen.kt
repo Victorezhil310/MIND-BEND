@@ -9,7 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -33,6 +33,8 @@ fun IllusionGalleryScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val activeIllusion = uiState.stageConfig.illusion
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -47,7 +49,7 @@ fun IllusionGalleryScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = Color.White
                         )
@@ -65,7 +67,6 @@ fun IllusionGalleryScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp)
         ) {
-            // Color Palettes Selection Bar
             Text(
                 text = "COLOR PALETTES",
                 fontSize = 12.sp,
@@ -82,7 +83,7 @@ fun IllusionGalleryScreen(
                     .padding(bottom = 16.dp)
             ) {
                 ColorPalette.values().forEach { palette ->
-                    val isSelected = uiState.colorPalette == palette
+                    val isSelected = uiState.useCustomPalette && uiState.colorPalette == palette
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -101,25 +102,15 @@ fun IllusionGalleryScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(12.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.primary)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(12.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.secondary)
-                            )
+                            Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(palette.primary))
+                            Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(palette.secondary))
                         }
                     }
                 }
             }
 
             Text(
-                text = "ILLUSION MODES",
+                text = "OPTICAL ILLUSION DIMENSIONS",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Gray,
@@ -127,13 +118,12 @@ fun IllusionGalleryScreen(
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
-            // Illusions List
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(OpticalIllusionType.values()) { illusion ->
-                    val isSelected = uiState.illusionType == illusion
+                    val isSelected = activeIllusion == illusion
                     Card(
                         colors = CardDefaults.cardColors(
                             containerColor = if (isSelected) Color(0xFF1B2236) else Color(0xFF141724)

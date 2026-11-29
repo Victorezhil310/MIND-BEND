@@ -10,25 +10,30 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
-import com.mindbend.optical.game.model.ColorPalette
+import com.mindbend.optical.game.model.GameEngine
+import com.mindbend.optical.game.model.GameState
+import com.mindbend.optical.game.model.MindBendTwist
 import com.mindbend.optical.game.model.MindBendUiState
 import com.mindbend.optical.game.model.OpticalIllusionType
-import com.mindbend.optical.game.model.PathNode
+import com.mindbend.optical.game.model.TrackGeometry
+import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
 @Composable
 fun OpticalIllusionCanvas(
     uiState: MindBendUiState,
-    pathNodes: List<PathNode>,
     onTap: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -36,7 +41,7 @@ fun OpticalIllusionCanvas(
         modifier = modifier
             .fillMaxSize()
             .then(
-                if (onTap != null && uiState.gameState == com.mindbend.optical.game.model.GameState.PLAYING) {
+                if (onTap != null && uiState.gameState == GameState.PLAYING) {
                     Modifier.pointerInput(Unit) {
                         detectTapGestures(onTap = { onTap() })
                     }
@@ -44,455 +49,437 @@ fun OpticalIllusionCanvas(
             )
     ) {
         val center = Offset(size.width / 2f, size.height / 2f)
-        val palette = uiState.colorPalette
+        val cfg = uiState.stageConfig
+        val primary = if (uiState.useCustomPalette) uiState.colorPalette.primary else cfg.primary
+        val secondary = if (uiState.useCustomPalette) uiState.colorPalette.secondary else cfg.secondary
+        val accent = if (uiState.useCustomPalette) uiState.colorPalette.accent else cfg.accent
+        val bgColor = if (uiState.invertFlash > 0.25f) Color(0xFFF2F6FF) else uiState.colorPalette.background
 
-        // Screen Shake offset calculation
-        val shakeAmount = uiState.screenShake
-        val shakeX = if (shakeAmount > 0f) (Random.nextFloat() - 0.5f) * shakeAmount * 2f else 0f
-        val shakeY = if (shakeAmount > 0f) (Random.nextFloat() - 0.5f) * shakeAmount * 2f else 0f
+        val shakeX = if (uiState.screenShake > 0f) (Random.nextFloat() - 0.5f) * uiState.screenShake * 2f else 0f
+        val shakeY = if (uiState.screenShake > 0f) (Random.nextFloat() - 0.5f) * uiState.screenShake * 2f else 0f
 
-        // Apply 3D Camera Angle Transform & Screen Shake to entire canvas!
         withTransform({
             translate(left = shakeX, top = shakeY)
-            rotate(degrees = uiState.cameraAngleDeg, pivot = center)
         }) {
-            // 1. Draw Optical Illusion Background Pattern
-            when (uiState.illusionType) {
-                OpticalIllusionType.PENROSE_TRIANGLE -> drawPenroseTriangleIllusion(center, uiState, palette)
-                OpticalIllusionType.FRASER_SPIRAL -> drawFraserSpiralIllusion(center, uiState, palette)
-                OpticalIllusionType.CAFE_WALL -> drawCafeWallIllusion(size, uiState, palette)
-                OpticalIllusionType.MOIRE_SPEEDWAY -> drawMoireSpeedwayIllusion(center, uiState, palette)
-                OpticalIllusionType.HERMANN_GRID -> drawHermannGridIllusion(size, uiState, palette)
-                OpticalIllusionType.AMES_ROOM -> drawAmesRoomIllusion(size, uiState, palette)
-                OpticalIllusionType.INFINITY_TUBE -> drawInfinityTubeIllusion(center, uiState, palette)
+            drawRect(color = bgColor, topLeft = Offset(-30f, -30f), size = Size(size.width + 60f, size.height + 60f))
+
+            // 1. Hyperspace Starfield Warp
+            val maxSpan = max(size.width, size.height) * 0.72f
+            for (st in uiState.stars) {
+                val d = st.dist * maxSpan
+                val sx = center.x + cos(st.angle.toDouble()).toFloat() * d
+                val sy = center.y + sin(st.angle.toDouble()).toFloat() * d
+                drawCircle(
+                    color = primary.copy(alpha = (st.dist * 0.8f).coerceAtMost(0.75f)),
+                    radius = st.size * (0.5f + st.dist),
+                    center = Offset(sx, sy)
+                )
             }
 
-            // 2. Draw Auto-Runner Endless Track & Player Avatar
-            drawEndlessTrackAndRunner(uiState, pathNodes, palette)
+            // 2. Optical Illusion Field
+            withTransform({
+                rotate(degrees = uiState.cameraAngleDeg * 0.55f, pivot = center)
+            }) {
+                when (cfg.illusion) {
+                    OpticalIllusionType.PENROSE_TRIANGLE -> drawPenroseIllusion(center, uiState, primary, secondary)
+                    OpticalIllusionType.FRASER_SPIRAL -> drawFraserIllusion(center, uiState, primary, secondary)
+                    OpticalIllusionType.CAFE_WALL -> drawCafeWallIllusion(center, uiState, primary, secondary)
+                    OpticalIllusionType.MOIRE_SPEEDWAY -> drawMoireIllusion(center, uiState, primary, secondary)
+                    OpticalIllusionType.HERMANN_GRID -> drawHermannIllusion(center, uiState, primary, secondary, accent)
+                    OpticalIllusionType.AMES_ROOM -> drawAmesIllusion(center, uiState, primary, secondary, accent)
+                    OpticalIllusionType.INFINITY_TUBE -> drawInfinityTubeIllusion(center, uiState, primary, secondary)
+                    OpticalIllusionType.OUCHI_DRIFT -> drawOuchiIllusion(center, uiState, primary, secondary)
+                    OpticalIllusionType.KALEIDOSCOPE_VOID -> drawKaleidoscopeIllusion(center, uiState, primary, secondary)
+                    OpticalIllusionType.PRISM_VOID -> drawPrismVoidIllusion(center, uiState)
+                }
+            }
 
-            // 3. Draw Particles & Expanding Shockwaves
-            drawParticlesAndShockwaves(uiState, size)
+            val trackRadius = size.minDimension * 0.30f
+
+            // 3. Chromatic RGB Split Pass on Track
+            if (uiState.chromaFlash > 0.04f) {
+                val split = uiState.chromaFlash * 14f
+                drawTrackAndGates(center, trackRadius, uiState, Color(0xFF00E5FF), Color(0xFF00E5FF), Color(0xFF00E5FF), offsetX = -split, alphaMul = uiState.chromaFlash * 0.65f, isGhostPass = true)
+                drawTrackAndGates(center, trackRadius, uiState, Color(0xFFFF007A), Color(0xFFFF007A), Color(0xFFFF007A), offsetX = split, alphaMul = uiState.chromaFlash * 0.65f, isGhostPass = true)
+            }
+
+            // 4. Main Track, Phase Gates, Trail & Prism Orb
+            drawTrackAndGates(center, trackRadius, uiState, primary, secondary, accent, offsetX = 0f, alphaMul = 1f, isGhostPass = false)
+
+            // 5. Shockwaves & Particles
+            drawEffects(uiState)
+
+            // 6. Stage Warp Portal Flash
+            if (uiState.portalFlash > 0.02f) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = uiState.portalFlash * 0.65f),
+                            primary.copy(alpha = uiState.portalFlash * 0.3f),
+                            Color.Transparent
+                        ),
+                        center = center,
+                        radius = max(size.width, size.height) * 0.65f
+                    ),
+                    radius = max(size.width, size.height) * 0.65f,
+                    center = center
+                )
+            }
         }
     }
 }
 
-private fun DrawScope.drawPenroseTriangleIllusion(
+private fun DrawScope.drawTrackAndGates(
     center: Offset,
+    trackRadius: Float,
     uiState: MindBendUiState,
-    palette: ColorPalette
+    primary: Color,
+    secondary: Color,
+    accent: Color,
+    offsetX: Float,
+    alphaMul: Float,
+    isGhostPass: Boolean
 ) {
-    val rotation = uiState.illusionRotationDeg
-    val scaleFactor = uiState.perspectiveScale
+    val cfg = uiState.stageConfig
+    val isTroxler = cfg.twists.contains(MindBendTwist.TROXLER)
+    val troxlerAlpha = if (isTroxler) {
+        0.18f + 0.52f * (0.5f + 0.5f * sin((uiState.timeSec * 2.2f).toDouble()).toFloat())
+    } else 0.78f
 
-    rotate(degrees = rotation, pivot = center) {
-        scale(scale = scaleFactor, pivot = center) {
-            val sideLength = size.minDimension * 0.42f
-            for (layer in 0 until 5) {
-                val layerScale = 1f - (layer * 0.18f)
-                val len = sideLength * layerScale
-                val height = len * (kotlin.math.sqrt(3.0) / 2.0).toFloat()
-
-                val p1 = Offset(center.x, center.y - (2f / 3f) * height)
-                val p2 = Offset(center.x - len / 2f, center.y + (1f / 3f) * height)
-                val p3 = Offset(center.x + len / 2f, center.y + (1f / 3f) * height)
-
-                val layerColor = if (layer % 2 == 0) palette.primary else palette.secondary
-
-                drawPath(
-                    path = Path().apply {
-                        moveTo(p1.x, p1.y)
-                        lineTo(p2.x, p2.y)
-                        lineTo(p3.x, p3.y)
-                        close()
-                    },
-                    color = layerColor.copy(alpha = 0.4f),
-                    style = Stroke(width = 14f * (5 - layer))
-                )
-
-                val innerOffset = 28f * layerScale
-                drawPath(
-                    path = Path().apply {
-                        moveTo(p1.x, p1.y + innerOffset)
-                        lineTo(p2.x + innerOffset, p2.y - innerOffset / 2)
-                        lineTo(p3.x - innerOffset, p3.y - innerOffset / 2)
-                        close()
-                    },
-                    color = palette.accent.copy(alpha = 0.6f),
-                    style = Stroke(width = 6f)
-                )
+    withTransform({
+        translate(left = center.x + offsetX, top = center.y)
+        rotate(degrees = uiState.cameraAngleDeg, pivot = Offset.Zero)
+        scale(scaleX = uiState.cameraScale, scaleY = uiState.cameraScale, pivot = Offset.Zero)
+    }) {
+        val rings = if (cfg.track == TrackGeometry.DUAL_RING) listOf(0, 1) else listOf(0)
+        for (ringIdx in rings) {
+            val path = Path()
+            val steps = 100
+            for (i in 0..steps) {
+                val pt = GameEngine.evaluateTrackPoint(cfg.track, i.toFloat() / steps, trackRadius, ringIdx, uiState.timeSec)
+                if (i == 0) path.moveTo(pt.x, pt.y) else path.lineTo(pt.x, pt.y)
             }
-        }
-    }
-}
+            path.close()
 
-private fun DrawScope.drawFraserSpiralIllusion(
-    center: Offset,
-    uiState: MindBendUiState,
-    palette: ColorPalette
-) {
-    val rotation = uiState.illusionRotationDeg
-    val maxRadius = size.minDimension * 0.48f
-
-    rotate(degrees = rotation, pivot = center) {
-        for (r in 3..14) {
-            val radius = maxRadius * (r / 14f)
-            val numSegments = r * 8
-            val circleColor = if (r % 2 == 0) palette.primary else palette.secondary
-
-            drawCircle(
-                color = circleColor.copy(alpha = 0.3f),
-                radius = radius,
-                center = center,
+            val ringColor = if (ringIdx == 0) primary else secondary
+            drawPath(
+                path = path,
+                color = ringColor.copy(alpha = (troxlerAlpha * 0.25f * alphaMul).coerceIn(0f, 1f)),
+                style = Stroke(width = 22f)
+            )
+            drawPath(
+                path = path,
+                color = ringColor.copy(alpha = (troxlerAlpha * alphaMul).coerceIn(0f, 1f)),
                 style = Stroke(width = 5f)
             )
+        }
 
-            for (s in 0 until numSegments) {
-                val angle = (2.0 * Math.PI * s / numSegments)
-                val tiltAngle = angle + Math.toRadians(25.0)
+        if (!isGhostPass) {
+            // Phase Gates
+            if (uiState.gameState == GameState.PLAYING) {
+                for (g in uiState.gates) {
+                    val gatePath = Path()
+                    val samples = 14
+                    for (i in 0..samples) {
+                        val gt = g.t - g.width + (2f * g.width * i) / samples
+                        val pt = GameEngine.evaluateTrackPoint(cfg.track, gt, trackRadius, g.ring, uiState.timeSec)
+                        if (i == 0) gatePath.moveTo(pt.x, pt.y) else gatePath.lineTo(pt.x, pt.y)
+                    }
 
-                val x1 = center.x + (radius - 14f) * cos(angle).toFloat()
-                val y1 = center.y + (radius - 14f) * sin(angle).toFloat()
+                    if (g.isDecoy) {
+                        drawPath(
+                            path = gatePath,
+                            color = Color(0xFFFF3C6E).copy(alpha = 0.75f),
+                            style = Stroke(
+                                width = 8f,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f), 0f)
+                            )
+                        )
+                    } else {
+                        val gateColor = if (g.isPolarityFlip) secondary else accent
+                        drawPath(
+                            path = gatePath,
+                            color = gateColor.copy(alpha = 0.35f),
+                            style = Stroke(width = 26f, cap = StrokeCap.Round)
+                        )
+                        drawPath(
+                            path = gatePath,
+                            color = gateColor,
+                            style = Stroke(width = 13f, cap = StrokeCap.Round)
+                        )
 
-                val x2 = center.x + (radius + 14f) * cos(tiltAngle).toFloat()
-                val y2 = center.y + (radius + 14f) * sin(tiltAngle).toFloat()
-
-                drawLine(
-                    color = if (s % 2 == 0) palette.primary else palette.accent,
-                    start = Offset(x1, y1),
-                    end = Offset(x2, y2),
-                    strokeWidth = 3.5f
-                )
+                        val centerPt = GameEngine.evaluateTrackPoint(cfg.track, g.t, trackRadius, g.ring, uiState.timeSec)
+                        val pulseR = 12f + sin((uiState.timeSec * 10f).toDouble()).toFloat() * 4f
+                        drawCircle(color = Color.White, radius = 6f, center = centerPt)
+                        drawCircle(color = gateColor, radius = pulseR, center = centerPt, style = Stroke(width = 3.5f))
+                    }
+                }
             }
-        }
-    }
-}
 
-private fun DrawScope.drawCafeWallIllusion(
-    canvasSize: Size,
-    uiState: MindBendUiState,
-    palette: ColorPalette
-) {
-    val phase = uiState.illusionPhase
-    val numRows = 12
-    val rowHeight = canvasSize.height / numRows
-    val tileSize = 75f
+            // Kaleidoscope mirror echoes
+            if (uiState.gameState == GameState.PLAYING && cfg.twists.contains(MindBendTwist.KALEIDOSCOPE)) {
+                val orbLocal = GameEngine.evaluateTrackPoint(cfg.track, uiState.orbT, trackRadius, uiState.orbRing, uiState.timeSec)
+                for (m in 1 until 4) {
+                    rotate(degrees = 90f * m, pivot = Offset.Zero) {
+                        drawCircle(color = secondary.copy(alpha = 0.28f), radius = 14f, center = orbLocal)
+                    }
+                }
+            }
 
-    for (row in 0 until numRows) {
-        val y = row * rowHeight
-        val rowOffset = (sin((row * 0.8f + phase).toDouble()).toFloat() * 40f) + ((row % 2) * (tileSize / 2f))
+            // Plasma Ribbon Trail
+            val trailPts = uiState.trail
+            if (trailPts.size > 1) {
+                for (i in 1 until trailPts.size) {
+                    val prev = trailPts[i - 1]
+                    val curr = trailPts[i]
+                    if (curr.life <= 0f) continue
+                    val p1 = GameEngine.evaluateTrackPoint(cfg.track, prev.t, trackRadius, prev.ring, uiState.timeSec)
+                    val p2 = GameEngine.evaluateTrackPoint(cfg.track, curr.t, trackRadius, curr.ring, uiState.timeSec)
+                    if (hypot((p2.x - p1.x).toDouble(), (p2.y - p1.y).toDouble()) < trackRadius * 0.8f) {
+                        drawLine(
+                            color = accent.copy(alpha = (curr.life * 0.65f).coerceIn(0f, 1f)),
+                            start = p1,
+                            end = p2,
+                            strokeWidth = 16f * (i.toFloat() / trailPts.size),
+                            cap = StrokeCap.Round
+                        )
+                    }
+                }
+            }
 
-        drawLine(
-            color = palette.primary,
-            start = Offset(0f, y),
-            end = Offset(canvasSize.width, y),
-            strokeWidth = 6f
-        )
-
-        var x = -tileSize + (rowOffset % tileSize)
-        var tileIndex = 0
-        while (x < canvasSize.width + tileSize) {
-            val isDark = tileIndex % 2 == 0
-            val fillColor = if (isDark) palette.background else palette.trackColor
-
-            drawRect(
-                color = fillColor,
-                topLeft = Offset(x, y + 3f),
-                size = Size(tileSize - 3f, rowHeight - 6f)
-            )
-
-            x += tileSize
-            tileIndex++
-        }
-    }
-}
-
-private fun DrawScope.drawMoireSpeedwayIllusion(
-    center: Offset,
-    uiState: MindBendUiState,
-    palette: ColorPalette
-) {
-    val phase = uiState.illusionPhase
-    val rot1 = uiState.illusionRotationDeg
-    val rot2 = -uiState.illusionRotationDeg * 1.6f
-
-    rotate(degrees = rot1, pivot = center) {
-        for (i in 0 until 48) {
-            val angle = (2.0 * Math.PI * i / 48)
-            val endX = center.x + size.width * cos(angle).toFloat()
-            val endY = center.y + size.height * sin(angle).toFloat()
-            drawLine(
-                color = palette.primary.copy(alpha = 0.35f),
-                start = center,
-                end = Offset(endX, endY),
-                strokeWidth = 3f
-            )
-        }
-    }
-
-    rotate(degrees = rot2, pivot = center) {
-        for (i in 0 until 48) {
-            val angle = (2.0 * Math.PI * i / 48) + (0.06 * sin(phase.toDouble()))
-            val endX = center.x + size.width * cos(angle).toFloat()
-            val endY = center.y + size.height * sin(angle).toFloat()
-            drawLine(
-                color = palette.secondary.copy(alpha = 0.4f),
-                start = center,
-                end = Offset(endX, endY),
-                strokeWidth = 3f
-            )
-        }
-    }
-}
-
-private fun DrawScope.drawHermannGridIllusion(
-    canvasSize: Size,
-    uiState: MindBendUiState,
-    palette: ColorPalette
-) {
-    val phase = uiState.illusionPhase
-    val gridSpacing = 95f
-    val bandWidth = 26f
-
-    drawRect(color = palette.background, topLeft = Offset.Zero, size = canvasSize)
-
-    var x = 40f
-    val xPositions = mutableListOf<Float>()
-    while (x < canvasSize.width) {
-        xPositions.add(x)
-        drawRect(
-            color = palette.trackColor.copy(alpha = 0.85f),
-            topLeft = Offset(x, 0f),
-            size = Size(bandWidth, canvasSize.height)
-        )
-        x += gridSpacing
-    }
-
-    var y = 40f
-    val yPositions = mutableListOf<Float>()
-    while (y < canvasSize.height) {
-        yPositions.add(y)
-        drawRect(
-            color = palette.trackColor.copy(alpha = 0.85f),
-            topLeft = Offset(0f, y),
-            size = Size(canvasSize.width, bandWidth)
-        )
-        y += gridSpacing
-    }
-
-    for (ix in xPositions) {
-        for (iy in yPositions) {
-            val dotRadius = 7f + 4f * sin((ix + iy + phase * 10f).toDouble()).toFloat()
+            // Prism Orb
+            val orbPos = GameEngine.evaluateTrackPoint(cfg.track, uiState.orbT, trackRadius, uiState.orbRing, uiState.timeSec)
             drawCircle(
-                color = palette.primary,
-                radius = dotRadius,
-                center = Offset(ix + bandWidth / 2f, iy + bandWidth / 2f)
+                brush = Brush.radialGradient(
+                    colors = listOf(accent, secondary.copy(alpha = 0.7f), Color.Transparent),
+                    center = orbPos,
+                    radius = 52f
+                ),
+                radius = 52f,
+                center = orbPos
             )
+            drawCircle(color = Color.White, radius = 14f, center = orbPos)
         }
     }
 }
 
-private fun DrawScope.drawAmesRoomIllusion(
-    canvasSize: Size,
-    uiState: MindBendUiState,
-    palette: ColorPalette
-) {
-    val center = Offset(canvasSize.width / 2f, canvasSize.height / 2f)
-    val scale = uiState.perspectiveScale
-
-    val corners = listOf(
-        Offset(0f, 0f),
-        Offset(canvasSize.width, 0f),
-        Offset(canvasSize.width, canvasSize.height),
-        Offset(0f, canvasSize.height)
-    )
-
-    for (corner in corners) {
-        drawLine(
-            color = palette.secondary.copy(alpha = 0.45f),
-            start = center,
-            end = corner,
-            strokeWidth = 4f
-        )
-    }
-
-    for (depth in 1..6) {
-        val dScale = (depth / 6.0f) * scale
-        val w = canvasSize.width * 0.42f * dScale
-        val h = canvasSize.height * 0.42f * dScale
-
-        val rectPath = Path().apply {
-            moveTo(center.x - w, center.y - h * 1.25f)
-            lineTo(center.x + w, center.y - h * 0.75f)
-            lineTo(center.x + w, center.y + h * 0.75f)
-            lineTo(center.x - w, center.y + h * 1.25f)
-            close()
-        }
-
-        drawPath(
-            path = rectPath,
-            color = if (depth % 2 == 0) palette.primary.copy(alpha = 0.35f) else palette.accent.copy(alpha = 0.35f),
-            style = Stroke(width = 3.5f)
-        )
-    }
-}
-
-private fun DrawScope.drawInfinityTubeIllusion(
-    center: Offset,
-    uiState: MindBendUiState,
-    palette: ColorPalette
-) {
-    val rot = uiState.illusionRotationDeg
-    val phase = uiState.illusionPhase
-
-    rotate(degrees = rot, pivot = center) {
-        for (i in 1..10) {
-            val ringRadius = size.minDimension * 0.05f * i * (1f + 0.1f * sin((phase + i).toDouble()).toFloat())
-            val sides = 8
-            val polygonPath = Path()
-
-            for (s in 0 until sides) {
-                val angle = (2.0 * Math.PI * s / sides)
-                val px = center.x + ringRadius * cos(angle).toFloat()
-                val py = center.y + ringRadius * sin(angle).toFloat()
-                if (s == 0) polygonPath.moveTo(px, py) else polygonPath.lineTo(px, py)
-            }
-            polygonPath.close()
-
-            val ringColor = if (i % 3 == 0) palette.accent else if (i % 2 == 0) palette.primary else palette.secondary
-            drawPath(
-                path = polygonPath,
-                color = ringColor.copy(alpha = 0.45f),
-                style = Stroke(width = 4f)
-            )
-        }
-    }
-}
-
-private fun DrawScope.drawEndlessTrackAndRunner(
-    uiState: MindBendUiState,
-    pathNodes: List<PathNode>,
-    palette: ColorPalette
-) {
-    if (pathNodes.isEmpty()) return
-
-    val canvasW = size.width
-    val canvasH = size.height
-
-    val curIndex = uiState.currentSegmentIndex
-    val progress = uiState.runnerProgress
-
-    val currentSeg = pathNodes.getOrNull(curIndex) ?: pathNodes.first()
-    val nextSeg = pathNodes.getOrNull(curIndex + 1) ?: currentSeg
-
-    val startPt = Offset(currentSeg.x * canvasW, currentSeg.y * canvasH)
-    val endPt = Offset(nextSeg.x * canvasW, nextSeg.y * canvasH)
-
-    val runnerPos = Offset(
-        startPt.x + (endPt.x - startPt.x) * progress,
-        startPt.y + (endPt.y - startPt.y) * progress
-    )
-
-    val trackPath = Path()
-    var isFirst = true
-    val viewWindowMin = (curIndex - 2).coerceAtLeast(0)
-    val viewWindowMax = (curIndex + 10).coerceAtMost(pathNodes.size - 1)
-
-    for (i in viewWindowMin..viewWindowMax) {
-        val node = pathNodes[i]
-        val pt = Offset(node.x * canvasW, node.y * canvasH)
-        if (isFirst) {
-            trackPath.moveTo(pt.x, pt.y)
-            isFirst = false
-        } else {
-            trackPath.lineTo(pt.x, pt.y)
-        }
-    }
-
-    // Outer track glow
-    drawPath(
-        path = trackPath,
-        color = palette.accent.copy(alpha = 0.45f),
-        style = Stroke(width = 34f, cap = StrokeCap.Round)
-    )
-
-    // Main track path
-    drawPath(
-        path = trackPath,
-        color = palette.primary,
-        style = Stroke(width = 18f, cap = StrokeCap.Round)
-    )
-
-    // Turn Trigger Target Rings
-    for (i in viewWindowMin..viewWindowMax) {
-        val node = pathNodes[i]
-        if (node.hasTurnTrigger) {
-            val pt = Offset(node.x * canvasW, node.y * canvasH)
-            val ringColor = if (node.isTurned) palette.accent else palette.secondary
-            val ringRadius = if (i == curIndex) 30f else 20f
-
-            drawCircle(
-                color = ringColor,
-                radius = ringRadius,
-                center = pt,
-                style = Stroke(width = 7f)
-            )
-
-            if (i == curIndex && !node.isTurned) {
-                drawCircle(
-                    color = palette.accent.copy(alpha = 0.7f),
-                    radius = ringRadius + (progress * 18f),
-                    center = pt,
-                    style = Stroke(width = 5f)
-                )
-            }
-        }
-    }
-
-    // Draw Player Energy Orb Avatar
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(palette.secondary, Color.Transparent),
-            center = runnerPos,
-            radius = 50f
-        ),
-        radius = 50f,
-        center = runnerPos
-    )
-
-    drawCircle(
-        color = palette.accent,
-        radius = 18f,
-        center = runnerPos
-    )
-    drawCircle(
-        color = Color.White,
-        radius = 9f,
-        center = runnerPos
-    )
-}
-
-private fun DrawScope.drawParticlesAndShockwaves(uiState: MindBendUiState, canvasSize: Size) {
-    val canvasW = canvasSize.width
-    val canvasH = canvasSize.height
-
-    // Draw expanding shockwaves
+private fun DrawScope.drawEffects(uiState: MindBendUiState) {
     for (s in uiState.shockwaves) {
-        val pt = Offset(s.x * canvasW, s.y * canvasH)
+        val pt = Offset(s.nx * size.width, s.ny * size.height)
         drawCircle(
-            color = Color(s.colorHex).copy(alpha = s.alpha),
+            color = s.color.copy(alpha = s.alpha),
             radius = s.radius,
             center = pt,
-            style = Stroke(width = 6f)
+            style = Stroke(width = s.strokeWidth)
         )
     }
-
-    // Draw particles
     for (p in uiState.particles) {
-        val pt = Offset(p.x * canvasW, p.y * canvasH)
+        val pt = Offset(p.nx * size.width, p.ny * size.height)
         drawCircle(
-            color = Color(p.colorHex).copy(alpha = p.alpha),
+            color = p.color.copy(alpha = p.alpha),
             radius = p.radius,
             center = pt
         )
+    }
+}
+
+private fun DrawScope.drawPenroseIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color) {
+    val speedBoost = 1f + uiState.multiplier * 0.06f
+    rotate(degrees = (uiState.timeSec * 20f * speedBoost) % 360f, pivot = center) {
+        for (layer in 0 until 6) {
+            val s = size.minDimension * (0.46f - layer * 0.065f)
+            val path = Path()
+            for (k in 0 until 3) {
+                val a = (k * 2.0 * PI) / 3.0 - PI / 2.0
+                val px = center.x + cos(a).toFloat() * s
+                val py = center.y + sin(a).toFloat() * s
+                if (k == 0) path.moveTo(px, py) else path.lineTo(px, py)
+            }
+            path.close()
+            drawPath(
+                path = path,
+                color = (if (layer % 2 == 0) primary else secondary).copy(alpha = 0.25f),
+                style = Stroke(width = max(3f, 14f - layer * 2f))
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawFraserIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color) {
+    val speedBoost = 1f + uiState.multiplier * 0.06f
+    rotate(degrees = (-uiState.timeSec * 22f * speedBoost) % 360f, pivot = center) {
+        val maxR = size.minDimension * 0.52f
+        for (ring in 2..10) {
+            val rad = maxR * (ring / 10f)
+            val segs = ring * 6
+            val col = (if (ring % 2 == 0) primary else secondary).copy(alpha = 0.32f)
+            for (s in 0 until segs) {
+                val a1 = (2.0 * PI * s) / segs
+                val a2 = a1 + 0.38
+                drawLine(
+                    color = col,
+                    start = Offset(center.x + cos(a1).toFloat() * (rad - 14f), center.y + sin(a1).toFloat() * (rad - 14f)),
+                    end = Offset(center.x + cos(a2).toFloat() * (rad + 14f), center.y + sin(a2).toFloat() * (rad + 14f)),
+                    strokeWidth = 3f
+                )
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawCafeWallIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color) {
+    val rows = 12
+    val span = max(size.width, size.height) * 1.4f
+    val rowH = span / rows
+    val tileW = 86f
+    val startY = center.y - span * 0.5f
+    for (r in 0 until rows) {
+        val y = startY + r * rowH
+        val shift = sin((uiState.timeSec * 1.4f + r * 0.75f).toDouble()).toFloat() * 45f + (r % 2) * (tileW * 0.5f)
+        drawLine(primary.copy(alpha = 0.25f), Offset(-size.width, y), Offset(size.width * 2f, y), strokeWidth = 3f)
+        var x = -size.width + (shift % tileW)
+        while (x < size.width * 2f) {
+            drawRect(
+                color = (if (r % 2 == 0) secondary else primary).copy(alpha = 0.11f),
+                topLeft = Offset(x, y + 3f),
+                size = Size(tileW - 4f, rowH - 6f)
+            )
+            x += tileW * 2f
+        }
+    }
+}
+
+private fun DrawScope.drawMoireIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color) {
+    val rays = 40
+    val len = max(size.width, size.height)
+    rotate(degrees = (uiState.timeSec * 18f) % 360f, pivot = center) {
+        for (i in 0 until rays) {
+            val a = (2.0 * PI * i) / rays
+            drawLine(primary.copy(alpha = 0.22f), center, Offset(center.x + cos(a).toFloat() * len, center.y + sin(a).toFloat() * len), strokeWidth = 2.5f)
+        }
+    }
+    rotate(degrees = (-uiState.timeSec * 25f) % 360f, pivot = center) {
+        for (i in 0 until rays) {
+            val a = (2.0 * PI * i) / rays
+            drawLine(secondary.copy(alpha = 0.24f), center, Offset(center.x + cos(a).toFloat() * len, center.y + sin(a).toFloat() * len), strokeWidth = 2.5f)
+        }
+    }
+}
+
+private fun DrawScope.drawHermannIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color, accent: Color) {
+    val step = 110f
+    val span = max(size.width, size.height) * 0.85f
+    var x = -span
+    while (x <= span) {
+        drawRect(primary.copy(alpha = 0.09f), Offset(center.x + x - 12f, center.y - span), Size(24f, span * 2f))
+        x += step
+    }
+    var y = -span
+    while (y <= span) {
+        drawRect(secondary.copy(alpha = 0.09f), Offset(center.x - span, center.y + y - 12f), Size(span * 2f, 24f))
+        y += step
+    }
+    var ix = -span
+    while (ix <= span) {
+        var iy = -span
+        while (iy <= span) {
+            val pulse = 0.5f + 0.5f * sin((uiState.timeSec * 4f + (ix + iy) * 0.02f).toDouble()).toFloat()
+            drawCircle(accent.copy(alpha = 0.28f * pulse), radius = 6f + 5f * pulse, center = Offset(center.x + ix, center.y + iy))
+            iy += step
+        }
+        ix += step
+    }
+}
+
+private fun DrawScope.drawAmesIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color, accent: Color) {
+    val diag = max(size.width, size.height)
+    val corners = listOf(Offset(-diag, -diag), Offset(diag, -diag), Offset(diag, diag), Offset(-diag, diag))
+    for (c in corners) {
+        drawLine(secondary.copy(alpha = 0.22f), center, Offset(center.x + c.x, center.y + c.y), strokeWidth = 2.5f)
+    }
+    for (d in 1..8) {
+        val z = ((d / 8f + uiState.timeSec * 0.22f) % 1f)
+        val w = size.width * 0.45f * z
+        val h = size.height * 0.42f * z
+        val skew = sin((uiState.timeSec * 1.5f + d).toDouble()).toFloat() * 0.25f
+        val path = Path().apply {
+            moveTo(center.x - w, center.y - h * (1f + skew))
+            lineTo(center.x + w, center.y - h * (1f - skew))
+            lineTo(center.x + w, center.y + h * (1f - skew))
+            lineTo(center.x - w, center.y + h * (1f + skew))
+            close()
+        }
+        drawPath(path, (if (d % 2 == 0) primary else accent).copy(alpha = z * 0.35f), style = Stroke(width = 4f))
+    }
+}
+
+private fun DrawScope.drawInfinityTubeIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color) {
+    rotate(degrees = (uiState.timeSec * 28f) % 360f, pivot = center) {
+        for (i in 1..10) {
+            val z = ((i / 10f + uiState.timeSec * 0.32f) % 1f)
+            val rad = size.minDimension * 0.55f * z
+            val path = Path()
+            for (s in 0 until 8) {
+                val a = (2.0 * PI * s) / 8.0 + z * 0.6
+                val px = center.x + cos(a).toFloat() * rad
+                val py = center.y + sin(a).toFloat() * rad
+                if (s == 0) path.moveTo(px, py) else path.lineTo(px, py)
+            }
+            path.close()
+            drawPath(path, (if (i % 2 == 0) primary else secondary).copy(alpha = z * 0.42f), style = Stroke(width = 3f + z * 3f))
+        }
+    }
+}
+
+private fun DrawScope.drawOuchiIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color) {
+    val tile = 44f
+    for (gx in -5..5) {
+        for (gy in -5..5) {
+            val dist = hypot(gx.toDouble(), gy.toDouble())
+            if (dist > 5.4) continue
+            val inCenter = dist < 2.4
+            val shift = if (inCenter) sin((uiState.timeSec * 2.2f).toDouble()).toFloat() * 10f else cos((uiState.timeSec * 1.8f).toDouble()).toFloat() * 10f
+            val col = (if ((gx + gy) % 2 == 0) primary else secondary).copy(alpha = 0.14f)
+            if (inCenter) {
+                drawRect(col, Offset(center.x + gx * tile + shift, center.y + gy * tile), Size(tile * 0.72f, tile * 0.35f))
+            } else {
+                drawRect(col, Offset(center.x + gx * tile, center.y + gy * tile + shift), Size(tile * 0.35f, tile * 0.72f))
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawKaleidoscopeIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color) {
+    val petals = 12
+    val r = size.minDimension * 0.5f
+    rotate(degrees = (uiState.timeSec * 22f) % 360f, pivot = center) {
+        for (p in 0 until petals) {
+            rotate(degrees = (360f / petals) * p, pivot = center) {
+                val sway = sin((uiState.timeSec * 2f + p).toDouble()).toFloat() * 75f
+                val path = Path().apply {
+                    moveTo(center.x, center.y)
+                    quadraticBezierTo(center.x + r * 0.5f, center.y + sway, center.x + r * 1.4f, center.y)
+                }
+                drawPath(path, (if (p % 2 == 0) primary else secondary).copy(alpha = 0.28f), style = Stroke(width = 3f))
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawPrismVoidIllusion(center: Offset, uiState: MindBendUiState) {
+    rotate(degrees = (uiState.timeSec * 36f) % 360f, pivot = center) {
+        for (i in 1..12) {
+            val hue = ((uiState.timeSec * 90f + i * 28f) % 360f)
+            val rad = i * 34f + sin((uiState.timeSec * 3f + i).toDouble()).toFloat() * 12f
+            drawArc(
+                color = Color.hsl(hue, 1f, 0.55f).copy(alpha = 0.25f),
+                startAngle = i * 18f,
+                sweepAngle = 255f,
+                useCenter = false,
+                topLeft = Offset(center.x - rad, center.y - rad),
+                size = Size(rad * 2f, rad * 2f),
+                style = Stroke(width = 4f)
+            )
+        }
     }
 }

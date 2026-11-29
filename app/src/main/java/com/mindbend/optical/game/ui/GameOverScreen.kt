@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,14 +28,20 @@ fun GameOverScreen(
     uiState: MindBendUiState,
     onPlayAgain: () -> Unit,
     onOpenGallery: () -> Unit,
+    onBackHome: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cfg = uiState.stageConfig
+    val primary = if (uiState.useCustomPalette) uiState.colorPalette.primary else cfg.primary
+    val secondary = if (uiState.useCustomPalette) uiState.colorPalette.secondary else cfg.secondary
+    val accent = if (uiState.useCustomPalette) uiState.colorPalette.accent else cfg.accent
+
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 0.96f,
         targetValue = 1.04f,
         animationSpec = infiniteRepeatable(
-            animation = tween(600, easing = LinearEasing),
+            animation = tween(650, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "pulse"
@@ -43,108 +50,72 @@ fun GameOverScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.85f)),
+            .background(Color.Black.copy(alpha = 0.82f)),
         contentAlignment = Alignment.Center
     ) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171A29)),
-            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF101426)),
+            shape = RoundedCornerShape(26.dp),
             modifier = Modifier
-                .fillMaxWidth(0.9f)
+                .fillMaxWidth(0.92f)
                 .padding(16.dp)
-                .border(2.dp, uiState.colorPalette.secondary, RoundedCornerShape(24.dp))
+                .border(2.dp, secondary, RoundedCornerShape(26.dp))
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(28.dp),
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "MIND BENT",
-                    fontSize = 36.sp,
+                    text = "REALITY SHATTERED",
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.Black,
-                    color = uiState.colorPalette.secondary,
+                    color = secondary,
                     letterSpacing = 2.sp
                 )
 
                 Text(
-                    text = "GAME OVER",
-                    fontSize = 14.sp,
+                    text = "STAGE ${uiState.stage} • LV.${uiState.levelInStage} • ${cfg.name}",
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Gray,
-                    letterSpacing = 3.sp,
-                    modifier = Modifier.padding(bottom = 20.dp)
+                    color = primary,
+                    letterSpacing = 1.5.sp,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
                 )
 
                 if (uiState.isNewRecord) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = uiState.colorPalette.accent),
+                        colors = CardDefaults.cardColors(containerColor = accent),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.padding(bottom = 16.dp)
+                        modifier = Modifier.padding(bottom = 14.dp)
                     ) {
                         Text(
-                            text = "★ NEW HIGHEST RECORD! ★",
-                            fontSize = 13.sp,
+                            text = "★ NEW INFINITY RECORD! ★",
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Black,
                             color = Color.Black,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                         )
                     }
                 }
 
-                // Stats Summary Card
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF0F121F))
+                        .background(Color(0xFF0A0D1A))
                         .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("FINAL SCORE", color = Color.Gray, fontWeight = FontWeight.Bold)
-                        Text(
-                            "${uiState.score}",
-                            color = Color.White,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 18.sp
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("TOTAL TAPS", color = Color.Gray, fontWeight = FontWeight.Bold)
-                        Text(
-                            "${uiState.tapCount}",
-                            color = uiState.colorPalette.accent,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 18.sp
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("HIGHEST TAPS RECORD", color = Color.Gray, fontWeight = FontWeight.Bold)
-                        Text(
-                            "${uiState.highestTapCount}",
-                            color = uiState.colorPalette.primary,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 18.sp
-                        )
-                    }
+                    SummaryRow("FINAL SCORE", "${uiState.score}", Color.White)
+                    SummaryRow("STAGE REACHED", "STAGE ${uiState.stage} (BEST: ${uiState.highestStage})", secondary)
+                    SummaryRow("PERFECT / TAPS", "${uiState.perfectCount} / ${uiState.tapCount}", accent)
+                    SummaryRow("BEST SCORE", "${uiState.highScore}", primary)
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                // Play Again Button
                 Button(
                     onClick = onPlayAgain,
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
@@ -158,63 +129,54 @@ fun GameOverScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(uiState.colorPalette.primary, uiState.colorPalette.accent)
-                                ),
-                                shape = RoundedCornerShape(24.dp)
-                            ),
+                            .background(Brush.horizontalGradient(listOf(primary, accent)), RoundedCornerShape(24.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Replay,
-                                contentDescription = "Play Again",
-                                tint = Color.Black
-                            )
+                            Icon(Icons.Default.Replay, contentDescription = "Warp Again", tint = Color.Black)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "RUN AGAIN",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color.Black,
-                                letterSpacing = 1.sp
-                            )
+                            Text("WARP AGAIN ∞", fontSize = 17.sp, fontWeight = FontWeight.Black, color = Color.Black, letterSpacing = 1.2.sp)
                         }
                     }
                 }
 
-                // Gallery Button
-                OutlinedButton(
-                    onClick = onOpenGallery,
-                    shape = RoundedCornerShape(24.dp),
-                    border = BorderStroke(
-                        width = 1.5.dp,
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(uiState.colorPalette.primary, uiState.colorPalette.secondary)
-                        )
-                    ),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
                         .padding(top = 10.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.GridView,
-                            contentDescription = "Gallery",
-                            tint = Color.White
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "CHANGE ILLUSION / PALETTE",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
+                    OutlinedButton(
+                        onClick = onOpenGallery,
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.2.dp, primary.copy(alpha = 0.6f)),
+                        modifier = Modifier.weight(1f).height(46.dp)
+                    ) {
+                        Icon(Icons.Default.GridView, contentDescription = "Gallery", tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("ILLUSIONS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+
+                    OutlinedButton(
+                        onClick = onBackHome,
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.2.dp, secondary.copy(alpha = 0.6f)),
+                        modifier = Modifier.weight(1f).height(46.dp)
+                    ) {
+                        Icon(Icons.Default.Home, contentDescription = "Home", tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("MENU", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SummaryRow(label: String, value: String, valueColor: Color) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = Color(0xFF8E9AAF), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(value, color = valueColor, fontWeight = FontWeight.Black, fontSize = 16.sp)
     }
 }

@@ -2,11 +2,16 @@ package com.mindbend.optical.game.model
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import com.mindbend.optical.game.audio.ToneSynthesizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -24,377 +29,164 @@ enum class TapFeedback {
 }
 
 data class Particle(
-    var x: Float,
-    var y: Float,
+    var nx: Float, // normalized screen coordinates (0..1)
+    var ny: Float,
     var vx: Float,
     var vy: Float,
     var radius: Float,
-    var colorHex: Long,
+    val color: Color,
     var alpha: Float = 1.0f,
     var lifeSec: Float = 0.6f,
-    var maxLifeSec: Float = 0.6f
+    val maxLifeSec: Float = 0.6f
 )
 
 data class Shockwave(
-    val x: Float,
-    val y: Float,
-    var radius: Float = 0f,
-    var maxRadius: Float = 120f,
+    val nx: Float,
+    val ny: Float,
+    var radius: Float = 10f,
+    val maxRadius: Float = 180f,
     var alpha: Float = 1.0f,
-    val colorHex: Long
+    val strokeWidth: Float = 5f,
+    val color: Color
 )
 
-data class PathNode(
-    val id: Int,
-    var x: Float,
-    var y: Float,
-    val direction: Int,
-    val length: Float,
-    var hasTurnTrigger: Boolean = true,
-    var isTurned: Boolean = false,
-    val angleDeg: Float = 0f
+data class FloatingPopup(
+    var nx: Float,
+    var ny: Float,
+    val text: String,
+    val color: Color,
+    var lifeSec: Float = 0.85f,
+    val maxLifeSec: Float = 0.85f
+)
+
+data class PhaseGate(
+    val t: Float,
+    val ring: Int,
+    val isDecoy: Boolean,
+    val isPolarityFlip: Boolean,
+    val width: Float,
+    var entered: Boolean = false
+)
+
+data class WarpStar(
+    val angle: Float,
+    var dist: Float,
+    val speed: Float,
+    val size: Float
+)
+
+data class TrailPoint(
+    val t: Float,
+    val ring: Int,
+    var life: Float = 1f
 )
 
 data class MindBendUiState(
     val gameState: GameState = GameState.START,
+    val gameMode: GameMode = GameMode.INFINITY_ODYSSEY,
+    val selectedStartStage: Int = 1,
+    val stage: Int = 1,
+    val levelInStage: Int = 1,
+    val levelsPerStage: Int = 3,
+    val hitsInLevel: Int = 0,
+    val hitsNeeded: Int = 4,
+    val stageConfig: StageConfig = StageGenerator.getStageConfig(1),
     val score: Int = 0,
     val tapCount: Int = 0,
+    val perfectCount: Int = 0,
     val highestTapCount: Int = 0,
     val highScore: Int = 0,
+    val highestStage: Int = 1,
     val comboStreak: Int = 0,
     val multiplier: Int = 1,
-    val illusionType: OpticalIllusionType = OpticalIllusionType.PENROSE_TRIANGLE,
+    val shields: Int = 3,
+    val maxShields: Int = 3,
+    val orbT: Float = 0f,
+    val orbDir: Int = 1,
+    val orbRing: Int = 0,
+    val trail: List<TrailPoint> = emptyList(),
+    val gates: List<PhaseGate> = emptyList(),
     val colorPalette: ColorPalette = ColorPalette.NEON_CYBER,
-    val runnerProgress: Float = 0f,
-    val currentSegmentIndex: Int = 0,
+    val useCustomPalette: Boolean = false,
+    val customIllusionOverride: OpticalIllusionType? = null,
     val isToneMuted: Boolean = false,
     val tapFeedback: TapFeedback = TapFeedback.NONE,
-    val illusionRotationDeg: Float = 0f,
-    val illusionPhase: Float = 0f,
-    val perspectiveScale: Float = 1.0f,
+    val timeSec: Float = 0f,
     val cameraAngleDeg: Float = 0f,
-    val cameraPitchDeg: Float = 0f,
+    val cameraScale: Float = 1.0f,
+    val chromaFlash: Float = 0f,
+    val portalFlash: Float = 0f,
+    val invertFlash: Float = 0f,
     val screenShake: Float = 0f,
     val particles: List<Particle> = emptyList(),
     val shockwaves: List<Shockwave> = emptyList(),
-    val placeName: String = "PENROSE NEXUS",
+    val popups: List<FloatingPopup> = emptyList(),
+    val stars: List<WarpStar> = emptyList(),
     val isNewRecord: Boolean = false
 )
 
 class GameEngine(private val context: Context) {
 
-    private val prefs: SharedPreferences = context.getSharedPreferences("MIND_BEND_PREFS", Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("MIND_BEND_PREFS", Context.MODE_PRIVATE)
+
+    private val activeParticles = mutableListOf<Particle>()
+    private val activeShockwaves = mutableListOf<Shockwave>()
+    private val activePopups = mutableListOf<FloatingPopup>()
+    private val activeTrail = mutableListOf<TrailPoint>()
+    private val activeStars = List(75) {
+        WarpStar(
+            angle = Random.nextFloat() * 2f * PI.toFloat(),
+            dist = Random.nextFloat(),
+            speed = 0.18f + Random.nextFloat() * 0.45f,
+            size = 1.5f + Random.nextFloat() * 3f
+        )
+    }
 
     private val _uiState = MutableStateFlow(
         MindBendUiState(
             highestTapCount = prefs.getInt(KEY_HIGHEST_TAPS, 0),
-            highScore = prefs.getInt(KEY_HIGH_SCORE, 0)
+            highScore = prefs.getInt(KEY_HIGH_SCORE, 0),
+            highestStage = prefs.getInt(KEY_HIGHEST_STAGE, 1),
+            stars = activeStars
         )
     )
     val uiState: StateFlow<MindBendUiState> = _uiState.asStateFlow()
 
     val toneSynthesizer = ToneSynthesizer()
 
-    private val pathNodes = mutableListOf<PathNode>()
-    private val activeParticles = mutableListOf<Particle>()
-    private val activeShockwaves = mutableListOf<Shockwave>()
-    private var speed = 0.009f
     private var targetCameraAngle = 0f
-    private var targetCameraPitch = 0f
+    private var targetCameraScale = 1.0f
+    private var hitStopSec = 0f
+    private var feedbackTimerSec = 0f
 
-    init {
-        resetPath()
+    fun setGameMode(mode: GameMode) {
+        _uiState.value = _uiState.value.copy(gameMode = mode)
     }
 
-    private fun resetPath() {
-        pathNodes.clear()
-        var curX = 0.5f
-        var curY = 0.8f
-        var curDir = 0
-
-        for (i in 0 until 60) {
-            val len = 0.22f
-            val nodeAngle = (i * 90f) % 360f
-            pathNodes.add(
-                PathNode(
-                    id = i,
-                    x = curX,
-                    y = curY,
-                    direction = curDir,
-                    length = len,
-                    hasTurnTrigger = i > 0,
-                    angleDeg = nodeAngle
-                )
-            )
-            when (curDir) {
-                0 -> curY -= len
-                1 -> curX += len
-                2 -> curY += len
-                3 -> curX -= len
-            }
-            curDir = if (i % 2 == 0) (curDir + 1) % 4 else (curDir + 3) % 4
-        }
-    }
-
-    fun startGame() {
-        resetPath()
-        activeParticles.clear()
-        activeShockwaves.clear()
-        speed = 0.008f
-        targetCameraAngle = 0f
-        targetCameraPitch = 0f
-
-        val currentHighest = prefs.getInt(KEY_HIGHEST_TAPS, 0)
-        val currentHigh = prefs.getInt(KEY_HIGH_SCORE, 0)
-
+    fun selectStartingStage(stageNum: Int) {
+        val cfg = StageGenerator.getStageConfig(stageNum)
         _uiState.value = _uiState.value.copy(
-            gameState = GameState.PLAYING,
-            score = 0,
-            tapCount = 0,
-            comboStreak = 0,
-            multiplier = 1,
-            runnerProgress = 0f,
-            currentSegmentIndex = 0,
-            highestTapCount = currentHighest,
-            highScore = currentHigh,
-            tapFeedback = TapFeedback.NONE,
-            cameraAngleDeg = 0f,
-            cameraPitchDeg = 0f,
-            screenShake = 0f,
-            placeName = OpticalIllusionType.PENROSE_TRIANGLE.title,
-            particles = emptyList(),
-            shockwaves = emptyList(),
-            isNewRecord = false
-        )
-    }
-
-    fun updateFrame(deltaTimeSec: Float) {
-        val currentState = _uiState.value
-
-        // Particles decay
-        val particleIter = activeParticles.iterator()
-        while (particleIter.hasNext()) {
-            val p = particleIter.next()
-            p.lifeSec -= deltaTimeSec
-            if (p.lifeSec <= 0f) {
-                particleIter.remove()
-            } else {
-                p.x += p.vx * deltaTimeSec
-                p.y += p.vy * deltaTimeSec
-                p.alpha = (p.lifeSec / p.maxLifeSec).coerceIn(0f, 1f)
-            }
-        }
-
-        // Shockwaves expansion
-        val shockIter = activeShockwaves.iterator()
-        while (shockIter.hasNext()) {
-            val s = shockIter.next()
-            s.radius += deltaTimeSec * 280f
-            s.alpha = (1.0f - (s.radius / s.maxRadius)).coerceIn(0f, 1f)
-            if (s.radius >= s.maxRadius) {
-                shockIter.remove()
-            }
-        }
-
-        val currentCamAngle = currentState.cameraAngleDeg + (targetCameraAngle - currentState.cameraAngleDeg) * (deltaTimeSec * 6f)
-        val currentCamPitch = currentState.cameraPitchDeg + (targetCameraPitch - currentState.cameraPitchDeg) * (deltaTimeSec * 6f)
-        val newShake = (currentState.screenShake - deltaTimeSec * 15f).coerceAtLeast(0f)
-
-        if (currentState.gameState != GameState.PLAYING) {
-            val newRot = (currentState.illusionRotationDeg + deltaTimeSec * 35f) % 360f
-            val newPhase = (currentState.illusionPhase + deltaTimeSec * 2f) % (2f * Math.PI.toFloat())
-            _uiState.value = currentState.copy(
-                illusionRotationDeg = newRot,
-                illusionPhase = newPhase,
-                cameraAngleDeg = currentCamAngle,
-                particles = activeParticles.toList(),
-                shockwaves = activeShockwaves.toList()
-            )
-            return
-        }
-
-        var newProgress = currentState.runnerProgress + (speed * (1f + currentState.comboStreak * 0.025f))
-        var curSegIndex = currentState.currentSegmentIndex
-        var isGameOver = false
-
-        val curSeg = pathNodes.getOrNull(curSegIndex)
-        if (curSeg != null && curSeg.hasTurnTrigger && !curSeg.isTurned) {
-            if (newProgress > 0.88f) {
-                isGameOver = true
-            }
-        }
-
-        if (newProgress >= 1.0f) {
-            newProgress -= 1.0f
-            curSegIndex++
-            if (curSegIndex >= pathNodes.size - 8) {
-                extendPath()
-            }
-        }
-
-        if (isGameOver) {
-            triggerGameOver()
-            return
-        }
-
-        val rotSpeed = 35f + (currentState.tapCount * 0.8f) + (currentState.comboStreak * 2f)
-        val newRot = (currentState.illusionRotationDeg + deltaTimeSec * rotSpeed) % 360f
-        val newPhase = (currentState.illusionPhase + deltaTimeSec * 2.5f) % (2f * Math.PI.toFloat())
-        val perspectiveScale = 1.0f + 0.18f * sin(newPhase.toDouble()).toFloat()
-
-        _uiState.value = currentState.copy(
-            runnerProgress = newProgress,
-            currentSegmentIndex = curSegIndex,
-            score = currentState.score + (1 * currentState.multiplier),
-            illusionRotationDeg = newRot,
-            illusionPhase = newPhase,
-            perspectiveScale = perspectiveScale,
-            cameraAngleDeg = currentCamAngle,
-            cameraPitchDeg = currentCamPitch,
-            screenShake = newShake,
-            particles = activeParticles.toList(),
-            shockwaves = activeShockwaves.toList()
-        )
-    }
-
-    fun handleScreenTap() {
-        val state = _uiState.value
-        if (state.gameState != GameState.PLAYING) return
-
-        val curSegIndex = state.currentSegmentIndex
-        val curSeg = pathNodes.getOrNull(curSegIndex) ?: return
-        val progress = state.runnerProgress
-
-        val runnerX = curSeg.x
-        val runnerY = curSeg.y
-
-        if (curSeg.hasTurnTrigger && !curSeg.isTurned) {
-            if (progress in 0.38f..0.85f) {
-                curSeg.isTurned = true
-                val isPerfect = progress in 0.55f..0.75f
-                val addedTaps = state.tapCount + 1
-                val newStreak = state.comboStreak + 1
-                val newMult = (1 + newStreak / 4).coerceAtMost(10)
-                val bonusScore = if (isPerfect) 100 * newMult else 40 * newMult
-
-                targetCameraAngle = (targetCameraAngle + if (Random.nextBoolean()) 45f else -45f)
-                targetCameraPitch = sin((addedTaps * 0.5f).toDouble()).toFloat() * 20f
-
-                toneSynthesizer.playTapTone(addedTaps, toneMultiplier = 1.0f + (newStreak % 8) * 0.06f)
-                spawnTapExplosion(runnerX, runnerY, isPerfect, state.colorPalette)
-
-                // Auto Illusion / Place Switching every 8 taps!
-                val illusionsList = OpticalIllusionType.values()
-                val nextIllusion = if (addedTaps % 8 == 0) {
-                    illusionsList[(addedTaps / 8) % illusionsList.size]
-                } else {
-                    state.illusionType
-                }
-
-                val paletteList = ColorPalette.values()
-                val nextPalette = if (addedTaps % 8 == 0) {
-                    paletteList[(addedTaps / 8) % paletteList.size]
-                } else {
-                    state.colorPalette
-                }
-
-                _uiState.value = state.copy(
-                    tapCount = addedTaps,
-                    comboStreak = newStreak,
-                    multiplier = newMult,
-                    score = state.score + bonusScore,
-                    illusionType = nextIllusion,
-                    colorPalette = nextPalette,
-                    placeName = nextIllusion.title,
-                    screenShake = if (isPerfect) 12f else 6f,
-                    tapFeedback = if (isPerfect) TapFeedback.PERFECT else TapFeedback.GOOD
-                )
-            } else {
-                _uiState.value = state.copy(tapFeedback = TapFeedback.MISS)
-                triggerGameOver()
-            }
-        } else {
-            val addedTaps = state.tapCount + 1
-            targetCameraAngle += 25f
-            toneSynthesizer.playTapTone(addedTaps)
-
-            spawnTapExplosion(runnerX, runnerY, false, state.colorPalette)
-
-            _uiState.value = state.copy(
-                tapCount = addedTaps,
-                score = state.score + 10,
-                screenShake = 4f
-            )
-        }
-    }
-
-    private fun spawnTapExplosion(x: Float, y: Float, isPerfect: Boolean, palette: ColorPalette) {
-        val numParticles = if (isPerfect) 28 else 16
-        val colorHex = if (isPerfect) palette.accent.hashCode().toLong() else palette.primary.hashCode().toLong()
-
-        activeShockwaves.add(
-            Shockwave(
-                x = x,
-                y = y,
-                radius = 10f,
-                maxRadius = if (isPerfect) 180f else 110f,
-                colorHex = colorHex
-            )
-        )
-
-        for (i in 0 until numParticles) {
-            val angle = Random.nextFloat() * 2f * Math.PI.toFloat()
-            val speed = Random.nextFloat() * 0.4f + 0.15f
-            activeParticles.add(
-                Particle(
-                    x = x,
-                    y = y,
-                    vx = cos(angle.toDouble()).toFloat() * speed,
-                    vy = sin(angle.toDouble()).toFloat() * speed,
-                    radius = Random.nextFloat() * 8f + 4f,
-                    colorHex = colorHex,
-                    lifeSec = 0.5f + Random.nextFloat() * 0.3f,
-                    maxLifeSec = 0.8f
-                )
-            )
-        }
-    }
-
-    private fun triggerGameOver() {
-        val currentState = _uiState.value
-        toneSynthesizer.playGameOverTone()
-
-        var newHighestTap = currentState.highestTapCount
-        var newHighScore = currentState.highScore
-        var isNewRecord = false
-
-        if (currentState.tapCount > currentState.highestTapCount) {
-            newHighestTap = currentState.tapCount
-            prefs.edit().putInt(KEY_HIGHEST_TAPS, newHighestTap).apply()
-            isNewRecord = true
-        }
-
-        if (currentState.score > currentState.highScore) {
-            newHighScore = currentState.score
-            prefs.edit().putInt(KEY_HIGH_SCORE, newHighScore).apply()
-            isNewRecord = true
-        }
-
-        _uiState.value = currentState.copy(
-            gameState = GameState.GAME_OVER,
-            highestTapCount = newHighestTap,
-            highScore = newHighScore,
-            isNewRecord = isNewRecord,
-            screenShake = 18f
+            selectedStartStage = stageNum,
+            stage = stageNum,
+            stageConfig = cfg,
+            customIllusionOverride = null
         )
     }
 
     fun selectIllusion(illusionType: OpticalIllusionType) {
-        _uiState.value = _uiState.value.copy(illusionType = illusionType, placeName = illusionType.title)
+        val cur = _uiState.value
+        _uiState.value = cur.copy(
+            customIllusionOverride = illusionType,
+            stageConfig = cur.stageConfig.copy(illusion = illusionType)
+        )
     }
 
     fun selectPalette(palette: ColorPalette) {
-        _uiState.value = _uiState.value.copy(colorPalette = palette)
+        _uiState.value = _uiState.value.copy(
+            colorPalette = palette,
+            useCustomPalette = true
+        )
     }
 
     fun toggleToneMute(): Boolean {
@@ -403,40 +195,583 @@ class GameEngine(private val context: Context) {
         return isMuted
     }
 
-    private fun extendPath() {
-        val lastNode = pathNodes.last()
-        var curX = lastNode.x
-        var curY = lastNode.y
-        var curDir = lastNode.direction
+    fun returnToStart() {
+        val cur = _uiState.value
+        val cfg = StageGenerator.getStageConfig(cur.selectedStartStage)
+        _uiState.value = cur.copy(
+            gameState = GameState.START,
+            stage = cur.selectedStartStage,
+            stageConfig = cfg
+        )
+    }
 
-        for (i in pathNodes.size until pathNodes.size + 25) {
-            val len = 0.22f
-            val nodeAngle = (i * 90f) % 360f
-            pathNodes.add(
-                PathNode(
-                    id = i,
-                    x = curX,
-                    y = curY,
-                    direction = curDir,
-                    length = len,
-                    hasTurnTrigger = true,
-                    angleDeg = nodeAngle
+    fun startGame() {
+        val cur = _uiState.value
+        activeParticles.clear()
+        activeShockwaves.clear()
+        activePopups.clear()
+        activeTrail.clear()
+
+        val startStage = cur.selectedStartStage
+        var cfg = StageGenerator.getStageConfig(startStage)
+        if (cur.customIllusionOverride != null) {
+            cfg = cfg.copy(illusion = cur.customIllusionOverride)
+        }
+
+        targetCameraAngle = 0f
+        targetCameraScale = 1.0f
+        hitStopSec = 0f
+        feedbackTimerSec = 0f
+
+        val initOrbT = 0f
+        val initGates = spawnNextGates(startStage, initOrbT, 1, 0, cfg)
+
+        _uiState.value = cur.copy(
+            gameState = GameState.PLAYING,
+            stage = startStage,
+            levelInStage = 1,
+            hitsInLevel = 0,
+            hitsNeeded = 4 + min(4, startStage / 3),
+            stageConfig = cfg,
+            score = 0,
+            tapCount = 0,
+            perfectCount = 0,
+            comboStreak = 0,
+            multiplier = 1,
+            shields = cur.maxShields,
+            orbT = initOrbT,
+            orbDir = 1,
+            orbRing = 0,
+            trail = emptyList(),
+            gates = initGates,
+            tapFeedback = TapFeedback.NONE,
+            cameraAngleDeg = 0f,
+            cameraScale = 1.1f,
+            chromaFlash = 0.6f,
+            portalFlash = 0.85f,
+            invertFlash = 0f,
+            screenShake = 0f,
+            particles = emptyList(),
+            shockwaves = emptyList(),
+            popups = emptyList(),
+            isNewRecord = false
+        )
+        toneSynthesizer.playStageWarpTone()
+    }
+
+    fun updateFrame(deltaTimeSec: Float) {
+        val state = _uiState.value
+
+        if (hitStopSec > 0f) {
+            hitStopSec -= deltaTimeSec
+            return
+        }
+
+        val dt = deltaTimeSec.coerceAtMost(0.05f)
+        val newTime = state.timeSec + dt
+
+        if (feedbackTimerSec > 0f) {
+            feedbackTimerSec -= dt
+        }
+
+        // Update particles
+        val pIter = activeParticles.iterator()
+        while (pIter.hasNext()) {
+            val p = pIter.next()
+            p.lifeSec -= dt
+            if (p.lifeSec <= 0f) {
+                pIter.remove()
+            } else {
+                p.nx += p.vx * dt
+                p.ny += p.vy * dt
+                p.vx *= 0.95f
+                p.vy *= 0.95f
+                p.alpha = (p.lifeSec / p.maxLifeSec).coerceIn(0f, 1f)
+            }
+        }
+
+        // Update shockwaves
+        val sIter = activeShockwaves.iterator()
+        while (sIter.hasNext()) {
+            val s = sIter.next()
+            s.radius += dt * 440f
+            s.alpha = (1f - s.radius / s.maxRadius).coerceIn(0f, 1f)
+            if (s.radius >= s.maxRadius) {
+                sIter.remove()
+            }
+        }
+
+        // Update popups
+        val popIter = activePopups.iterator()
+        while (popIter.hasNext()) {
+            val pop = popIter.next()
+            pop.lifeSec -= dt
+            pop.ny -= dt * 0.06f
+            if (pop.lifeSec <= 0f) popIter.remove()
+        }
+
+        // Update starfield warp
+        val warpMul = 1f + state.multiplier * 0.2f
+        for (st in activeStars) {
+            st.dist += dt * st.speed * warpMul * 0.35f
+            if (st.dist > 1.25f) st.dist = 0.04f
+        }
+
+        val camAngle = state.cameraAngleDeg + (targetCameraAngle - state.cameraAngleDeg) * (dt * 7.5f).coerceAtMost(1f)
+        val camScale = state.cameraScale + (targetCameraScale - state.cameraScale) * (dt * 8.5f).coerceAtMost(1f)
+        targetCameraScale += (1f - targetCameraScale) * (dt * 5f).coerceAtMost(1f)
+
+        val newChroma = (state.chromaFlash - dt * 2.8f).coerceAtLeast(0f)
+        val newPortal = (state.portalFlash - dt * 1.9f).coerceAtLeast(0f)
+        val newInvert = (state.invertFlash - dt * 2.4f).coerceAtLeast(0f)
+        val newShake = (state.screenShake - dt * 36f).coerceAtLeast(0f)
+
+        if (state.gameState != GameState.PLAYING) {
+            val idleOrbT = wrapT(state.orbT + 0.16f * dt)
+            activeTrail.add(TrailPoint(idleOrbT, state.orbRing, 1f))
+            if (activeTrail.size > 24) activeTrail.removeAt(0)
+            activeTrail.forEach { it.life = (it.life - dt * 2.6f).coerceAtLeast(0f) }
+
+            _uiState.value = state.copy(
+                timeSec = newTime,
+                orbT = idleOrbT,
+                trail = activeTrail.toList(),
+                cameraAngleDeg = camAngle,
+                cameraScale = camScale,
+                chromaFlash = newChroma,
+                portalFlash = newPortal,
+                invertFlash = newInvert,
+                screenShake = newShake,
+                particles = activeParticles.toList(),
+                shockwaves = activeShockwaves.toList(),
+                popups = activePopups.toList()
+            )
+            return
+        }
+
+        val cfg = state.stageConfig
+        var speed = cfg.baseSpeed * (1f + state.levelInStage * 0.045f)
+        if (cfg.twists.contains(MindBendTwist.TIME_SHEAR)) {
+            speed *= (1f + 0.36f * sin((newTime * 3.1f).toDouble()).toFloat())
+        }
+
+        val newOrbT = wrapT(state.orbT + state.orbDir * speed * dt)
+        activeTrail.add(TrailPoint(newOrbT, state.orbRing, 1f))
+        if (activeTrail.size > 24) activeTrail.removeAt(0)
+        activeTrail.forEach { it.life = (it.life - dt * 2.8f).coerceAtLeast(0f) }
+
+        // Check gate pass-through miss
+        val realGate = state.gates.firstOrNull { !it.isDecoy }
+        if (realGate != null) {
+            val dist = angularDist(newOrbT, realGate.t)
+            if (dist <= realGate.width) {
+                realGate.entered = true
+            } else if (realGate.entered && dist > realGate.width * 1.18f) {
+                handleFailure(state.copy(timeSec = newTime, orbT = newOrbT), "MISSED GATE!")
+                return
+            }
+        }
+
+        _uiState.value = state.copy(
+            timeSec = newTime,
+            orbT = newOrbT,
+            trail = activeTrail.toList(),
+            cameraAngleDeg = camAngle,
+            cameraScale = camScale,
+            chromaFlash = newChroma,
+            portalFlash = newPortal,
+            invertFlash = newInvert,
+            screenShake = newShake,
+            tapFeedback = if (feedbackTimerSec <= 0f) TapFeedback.NONE else state.tapFeedback,
+            particles = activeParticles.toList(),
+            shockwaves = activeShockwaves.toList(),
+            popups = activePopups.toList()
+        )
+    }
+
+    fun handleScreenTap() {
+        val state = _uiState.value
+        if (state.gameState != GameState.PLAYING) return
+
+        val cfg = state.stageConfig
+        val realGate = state.gates.firstOrNull { !it.isDecoy } ?: return
+        val decoyGate = state.gates.firstOrNull { it.isDecoy }
+
+        if (decoyGate != null && angularDist(state.orbT, decoyGate.t) <= decoyGate.width * 0.95f) {
+            handleFailure(state, "PHANTOM DECOY!")
+            return
+        }
+
+        val dist = angularDist(state.orbT, realGate.t)
+        if (dist <= realGate.width) {
+            val isPerfect = dist <= realGate.width * 0.44f
+            val newTaps = state.tapCount + 1
+            val newPerfect = state.perfectCount + if (isPerfect) 1 else 0
+            val newStreak = state.comboStreak + 1
+            val newMult = (1 + newStreak / 3).coerceAtMost(16)
+            val points = (if (isPerfect) 120 else 60) * newMult
+            val newScore = state.score + points
+
+            val newOrbDir = if (realGate.isPolarityFlip) -state.orbDir else state.orbDir
+            val newOrbRing = if (cfg.track == TrackGeometry.DUAL_RING || cfg.twists.contains(MindBendTwist.RING_SWAP)) {
+                realGate.ring
+            } else state.orbRing
+
+            targetCameraAngle += (if (newOrbDir > 0) 1f else -1f) * (if (isPerfect) 36f else 22f)
+            targetCameraScale = if (isPerfect) 1.085f else 1.045f
+            if (isPerfect) hitStopSec = 0.02f
+            feedbackTimerSec = 0.45f
+
+            val paletteAccent = if (state.useCustomPalette) state.colorPalette.accent else cfg.accent
+            val palettePrimary = if (state.useCustomPalette) state.colorPalette.primary else cfg.primary
+            val paletteSecondary = if (state.useCustomPalette) state.colorPalette.secondary else cfg.secondary
+            val fxColor = if (isPerfect) paletteAccent else palettePrimary
+
+            val orbNorm = evaluateNormalizedOrbScreenOffset(cfg.track, state.orbT, state.orbRing, state.timeSec, state.cameraAngleDeg, state.cameraScale)
+            spawnBurst(orbNorm.x, orbNorm.y, fxColor, if (isPerfect) 28 else 16)
+            activeShockwaves.add(
+                Shockwave(
+                    nx = orbNorm.x,
+                    ny = orbNorm.y,
+                    radius = 12f,
+                    maxRadius = if (isPerfect) 230f else 145f,
+                    strokeWidth = if (isPerfect) 6f else 4f,
+                    color = fxColor
                 )
             )
-            curDir = if (Random.nextBoolean()) (curDir + 1) % 4 else (curDir + 3) % 4
-            when (curDir) {
-                0 -> curY -= len
-                1 -> curX += len
-                2 -> curY += len
-                3 -> curX -= len
+            val popupText = when {
+                realGate.isPolarityFlip -> "FLIP! +$points"
+                isPerfect -> "MIND BENT! +$points"
+                else -> "LOCK +$points"
             }
+            activePopups.add(FloatingPopup(orbNorm.x, orbNorm.y - 0.04f, popupText, fxColor))
+
+            toneSynthesizer.playTapTone(newTaps, toneMultiplier = 1f + (newStreak % 7) * 0.05f, isPerfect = isPerfect)
+
+            // Progression: hits -> level -> stage
+            var nextHits = state.hitsInLevel + 1
+            var nextLevel = state.levelInStage
+            var nextStage = state.stage
+            var nextHitsNeeded = state.hitsNeeded
+            var nextCfg = cfg
+            var nextShields = state.shields
+            var portalFlash = state.portalFlash
+            var chromaFlash = if (isPerfect) 0.95f else 0.45f
+            val invertFlash = if (cfg.twists.contains(MindBendTwist.CHROMA_PULSE) && isPerfect) 0.55f else state.invertFlash
+
+            if (nextHits >= state.hitsNeeded) {
+                nextHits = 0
+                nextLevel++
+                if (nextLevel > state.levelsPerStage) {
+                    nextLevel = 1
+                    nextStage++
+                    nextHitsNeeded = 4 + min(6, nextStage / 2)
+                    nextCfg = StageGenerator.getStageConfig(nextStage)
+                    if (state.customIllusionOverride != null) {
+                        nextCfg = nextCfg.copy(illusion = state.customIllusionOverride)
+                    }
+                    if (state.gameMode == GameMode.INFINITY_ODYSSEY && nextShields < state.maxShields) {
+                        nextShields++
+                    }
+                    portalFlash = 1.0f
+                    chromaFlash = 1.0f
+                    targetCameraAngle += 90f
+                    targetCameraScale = 1.14f
+                    toneSynthesizer.playStageWarpTone()
+
+                    activeShockwaves.add(
+                        Shockwave(
+                            nx = 0.5f,
+                            ny = 0.5f,
+                            radius = 24f,
+                            maxRadius = 600f,
+                            strokeWidth = 8f,
+                            color = paletteSecondary
+                        )
+                    )
+                    activePopups.add(FloatingPopup(0.5f, 0.42f, "STAGE $nextStage: ${nextCfg.name}", paletteAccent, 1.25f, 1.25f))
+                } else {
+                    portalFlash = 0.45f
+                    activePopups.add(FloatingPopup(0.5f, 0.44f, "LEVEL $nextLevel!", paletteAccent, 0.9f, 0.9f))
+                }
+            }
+
+            val nextGates = spawnNextGates(nextStage, state.orbT, newOrbDir, newOrbRing, nextCfg)
+
+            _uiState.value = state.copy(
+                stage = nextStage,
+                levelInStage = nextLevel,
+                hitsInLevel = nextHits,
+                hitsNeeded = nextHitsNeeded,
+                stageConfig = nextCfg,
+                score = newScore,
+                tapCount = newTaps,
+                perfectCount = newPerfect,
+                comboStreak = newStreak,
+                multiplier = newMult,
+                shields = nextShields,
+                orbDir = newOrbDir,
+                orbRing = newOrbRing,
+                gates = nextGates,
+                tapFeedback = if (isPerfect) TapFeedback.PERFECT else TapFeedback.GOOD,
+                cameraScale = targetCameraScale,
+                chromaFlash = chromaFlash,
+                portalFlash = portalFlash,
+                invertFlash = invertFlash,
+                screenShake = if (isPerfect) 10f else 4f,
+                particles = activeParticles.toList(),
+                shockwaves = activeShockwaves.toList(),
+                popups = activePopups.toList()
+            )
+        } else {
+            handleFailure(state, "OFF PHASE!")
         }
     }
 
-    fun getPathNodes(): List<PathNode> = pathNodes
+    private fun handleFailure(state: MindBendUiState, reason: String) {
+        toneSynthesizer.playGameOverTone()
+        feedbackTimerSec = 0.5f
+
+        val orbNorm = evaluateNormalizedOrbScreenOffset(
+            state.stageConfig.track,
+            state.orbT,
+            state.orbRing,
+            state.timeSec,
+            state.cameraAngleDeg,
+            state.cameraScale
+        )
+        activePopups.add(FloatingPopup(orbNorm.x, orbNorm.y - 0.04f, reason, Color(0xFFFF3D5A)))
+
+        if (state.gameMode == GameMode.PURE_ZEN) {
+            val nextGates = spawnNextGates(state.stage, state.orbT, state.orbDir, state.orbRing, state.stageConfig)
+            _uiState.value = state.copy(
+                comboStreak = 0,
+                multiplier = 1,
+                gates = nextGates,
+                screenShake = 14f,
+                chromaFlash = 0.9f,
+                tapFeedback = TapFeedback.MISS,
+                popups = activePopups.toList()
+            )
+            return
+        }
+
+        val remainingShields = state.shields - 1
+        if (remainingShields <= 0) {
+            var newHighTap = state.highestTapCount
+            var newHighScore = state.highScore
+            var newHighStage = state.highestStage
+            var isNewRecord = false
+
+            if (state.tapCount > state.highestTapCount) {
+                newHighTap = state.tapCount
+                prefs.edit().putInt(KEY_HIGHEST_TAPS, newHighTap).apply()
+            }
+            if (state.score > state.highScore) {
+                newHighScore = state.score
+                prefs.edit().putInt(KEY_HIGH_SCORE, newHighScore).apply()
+                isNewRecord = true
+            }
+            if (state.stage > state.highestStage) {
+                newHighStage = state.stage
+                prefs.edit().putInt(KEY_HIGHEST_STAGE, newHighStage).apply()
+                isNewRecord = true
+            }
+
+            _uiState.value = state.copy(
+                gameState = GameState.GAME_OVER,
+                shields = 0,
+                comboStreak = 0,
+                multiplier = 1,
+                highestTapCount = newHighTap,
+                highScore = newHighScore,
+                highestStage = newHighStage,
+                isNewRecord = isNewRecord,
+                screenShake = 20f,
+                chromaFlash = 1.0f,
+                tapFeedback = TapFeedback.MISS,
+                popups = activePopups.toList()
+            )
+        } else {
+            val nextGates = spawnNextGates(state.stage, state.orbT, state.orbDir, state.orbRing, state.stageConfig)
+            _uiState.value = state.copy(
+                shields = remainingShields,
+                comboStreak = 0,
+                multiplier = 1,
+                gates = nextGates,
+                screenShake = 16f,
+                chromaFlash = 0.9f,
+                tapFeedback = TapFeedback.MISS,
+                popups = activePopups.toList()
+            )
+        }
+    }
+
+    private fun spawnNextGates(
+        stage: Int,
+        orbT: Float,
+        orbDir: Int,
+        orbRing: Int,
+        cfg: StageConfig
+    ): List<PhaseGate> {
+        val list = mutableListOf<PhaseGate>()
+        val offset = 0.28f + Random.nextFloat() * 0.28f
+        val mainT = wrapT(orbT + orbDir * offset)
+        val width = (0.095f - stage * 0.002f).coerceAtLeast(0.058f)
+        val nextRing = if (cfg.track == TrackGeometry.DUAL_RING) (if (orbRing == 0) 1 else 0) else 0
+
+        list.add(
+            PhaseGate(
+                t = mainT,
+                ring = nextRing,
+                isDecoy = false,
+                isPolarityFlip = cfg.twists.contains(MindBendTwist.REVERSE) && Random.nextFloat() < 0.65f,
+                width = width
+            )
+        )
+
+        if (cfg.twists.contains(MindBendTwist.PHANTOM)) {
+            val decoyT = wrapT(mainT + 0.34f + Random.nextFloat() * 0.22f)
+            list.add(
+                PhaseGate(
+                    t = decoyT,
+                    ring = nextRing,
+                    isDecoy = true,
+                    isPolarityFlip = false,
+                    width = width
+                )
+            )
+        }
+        return list
+    }
+
+    private fun spawnBurst(nx: Float, ny: Float, color: Color, count: Int) {
+        for (i in 0 until count) {
+            val a = (2.0 * PI * i / count) + (Random.nextFloat() - 0.5f) * 0.4f
+            val spd = 0.18f + Random.nextFloat() * 0.42f
+            activeParticles.add(
+                Particle(
+                    nx = nx,
+                    ny = ny,
+                    vx = cos(a).toFloat() * spd,
+                    vy = sin(a).toFloat() * spd,
+                    radius = 4f + Random.nextFloat() * 6f,
+                    color = color,
+                    lifeSec = 0.45f + Random.nextFloat() * 0.3f,
+                    maxLifeSec = 0.75f
+                )
+            )
+        }
+    }
+
+    private fun evaluateNormalizedOrbScreenOffset(
+        track: TrackGeometry,
+        orbT: Float,
+        orbRing: Int,
+        timeSec: Float,
+        camAngleDeg: Float,
+        camScale: Float
+    ): Offset {
+        val local = evaluateTrackPoint(track, orbT, 0.27f, orbRing, timeSec)
+        val rad = Math.toRadians(camAngleDeg.toDouble())
+        val c = cos(rad).toFloat()
+        val s = sin(rad).toFloat()
+        val rx = (local.x * c - local.y * s) * camScale
+        val ry = (local.x * s + local.y * c) * camScale
+        return Offset(0.5f + rx, 0.5f + ry * 0.55f)
+    }
 
     companion object {
         private const val KEY_HIGHEST_TAPS = "highest_tap_count"
         private const val KEY_HIGH_SCORE = "high_score_val"
+        private const val KEY_HIGHEST_STAGE = "highest_stage_val"
+
+        fun wrapT(t: Float): Float = ((t % 1f) + 1f) % 1f
+
+        fun angularDist(a: Float, b: Float): Float {
+            val d = abs(wrapT(a) - wrapT(b))
+            return min(d, 1f - d)
+        }
+
+        fun evaluateTrackPoint(
+            track: TrackGeometry,
+            tNorm: Float,
+            radius: Float,
+            ringIndex: Int = 0,
+            timeSec: Float = 0f
+        ): Offset {
+            val a = tNorm * 2.0 * PI
+            return when (track) {
+                TrackGeometry.ORBIT -> Offset(
+                    (cos(a) * radius).toFloat(),
+                    (sin(a) * radius).toFloat()
+                )
+                TrackGeometry.DUAL_RING -> {
+                    val r = if (ringIndex == 0) radius * 1.05f else radius * 0.62f
+                    Offset((cos(a) * r).toFloat(), (sin(a) * r).toFloat())
+                }
+                TrackGeometry.PENROSE -> {
+                    val sides = 3
+                    val seg = (wrapT(tNorm) * sides)
+                    val idx = seg.toInt() % sides
+                    val frac = seg - seg.toInt()
+                    val a1 = (idx * 2.0 * PI) / sides - PI / 2.0
+                    val a2 = ((idx + 1) * 2.0 * PI) / sides - PI / 2.0
+                    val r = radius * 1.12f
+                    val p1x = cos(a1).toFloat() * r
+                    val p1y = sin(a1).toFloat() * r
+                    val p2x = cos(a2).toFloat() * r
+                    val p2y = sin(a2).toFloat() * r
+                    val bulge = sin(frac * PI).toFloat() * radius * 0.14f
+                    val midA = (a1 + a2) / 2.0
+                    Offset(
+                        p1x + (p2x - p1x) * frac + cos(midA).toFloat() * bulge,
+                        p1y + (p2y - p1y) * frac + sin(midA).toFloat() * bulge
+                    )
+                }
+                TrackGeometry.TESSERACT -> {
+                    val sides = 4
+                    val seg = (wrapT(tNorm) * sides)
+                    val idx = seg.toInt() % sides
+                    val frac = seg - seg.toInt()
+                    val rot = sin((timeSec * 0.7f).toDouble()) * 0.18
+                    val a1 = (idx * 2.0 * PI) / sides + PI / 4.0 + rot
+                    val a2 = ((idx + 1) * 2.0 * PI) / sides + PI / 4.0 + rot
+                    val r = radius * 1.08f
+                    Offset(
+                        ((cos(a1) + (cos(a2) - cos(a1)) * frac) * r).toFloat(),
+                        ((sin(a1) + (sin(a2) - sin(a1)) * frac) * r).toFloat()
+                    )
+                }
+                TrackGeometry.HEXAPRISM -> {
+                    val sides = 6
+                    val seg = (wrapT(tNorm) * sides)
+                    val idx = seg.toInt() % sides
+                    val frac = seg - seg.toInt()
+                    val a1 = (idx * 2.0 * PI) / sides
+                    val a2 = ((idx + 1) * 2.0 * PI) / sides
+                    val r = radius * 1.02f
+                    Offset(
+                        ((cos(a1) + (cos(a2) - cos(a1)) * frac) * r).toFloat(),
+                        ((sin(a1) + (sin(a2) - sin(a1)) * frac) * r).toFloat()
+                    )
+                }
+                TrackGeometry.MOBIUS -> Offset(
+                    (sin(a) * radius * 1.18f).toFloat(),
+                    (sin(a) * cos(a) * radius * 1.15f).toFloat()
+                )
+                TrackGeometry.STAR_WAVE -> {
+                    val wave = 1.0 + 0.24 * cos(a * 5.0)
+                    Offset(
+                        (cos(a) * radius * wave).toFloat(),
+                        (sin(a) * radius * wave).toFloat()
+                    )
+                }
+                TrackGeometry.SPIRAL -> {
+                    val r = radius * (0.76f + 0.26f * sin(a * 2.0 + timeSec * 1.3).toFloat())
+                    Offset((cos(a) * r).toFloat(), (sin(a) * r).toFloat())
+                }
+            }
+        }
     }
 }

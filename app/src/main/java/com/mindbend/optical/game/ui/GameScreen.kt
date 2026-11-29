@@ -1,7 +1,7 @@
 package com.mindbend.optical.game.ui
 
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,12 +13,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mindbend.optical.game.model.GameMode
 import com.mindbend.optical.game.model.MindBendUiState
-import com.mindbend.optical.game.model.TapFeedback
+import kotlin.math.roundToInt
 
 @Composable
 fun GameScreen(
@@ -26,141 +30,189 @@ fun GameScreen(
     onToggleMute: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        // Top HUD Overlay
-        Row(
+    val cfg = uiState.stageConfig
+    val primary = if (uiState.useCustomPalette) uiState.colorPalette.primary else cfg.primary
+    val secondary = if (uiState.useCustomPalette) uiState.colorPalette.secondary else cfg.secondary
+    val accent = if (uiState.useCustomPalette) uiState.colorPalette.accent else cfg.accent
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val screenW = constraints.maxWidth
+        val screenH = constraints.maxHeight
+
+        // Floating judgment popups
+        for (pop in uiState.popups) {
+            val alpha = (pop.lifeSec / pop.maxLifeSec).coerceIn(0f, 1f)
+            Text(
+                text = pop.text,
+                color = pop.color.copy(alpha = alpha),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.offset {
+                    IntOffset(
+                        x = (pop.nx * screenW - 110f).roundToInt(),
+                        y = (pop.ny * screenH).roundToInt()
+                    )
+                }
+            )
+        }
+
+        // Top Glass HUD
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 40.dp, start = 20.dp, end = 20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+                .padding(top = 36.dp, start = 14.dp, end = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Score & Taps Pill
-            Column {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF121626).copy(alpha = 0.85f)),
-                    shape = RoundedCornerShape(20.dp)
-                ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(Color(0xFF0C1020).copy(alpha = 0.82f))
+                    .border(1.dp, primary.copy(alpha = 0.45f), RoundedCornerShape(30.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatColumn("SCORE", "${uiState.score}", primary)
+                StatColumn("STAGE", "${uiState.stage}", secondary)
+                StatColumn("COMBO", "${uiState.multiplier}x", accent)
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "SHIELDS",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF8E9AAF),
+                        letterSpacing = 1.sp
+                    )
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(top = 4.dp)
                     ) {
-                        Column {
-                            Text(
-                                text = "SCORE",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Gray
-                            )
-                            Text(
-                                text = "${uiState.score}",
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color.White
-                            )
-                        }
-
-                        Column {
-                            Text(
-                                text = "TAPS",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Gray
-                            )
-                            Text(
-                                text = "${uiState.tapCount}",
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Black,
-                                color = uiState.colorPalette.accent
+                        for (i in 0 until uiState.maxShields) {
+                            val active = uiState.gameMode == GameMode.PURE_ZEN || i < uiState.shields
+                            val pipColor = when {
+                                uiState.gameMode == GameMode.PURE_ZEN -> Color(0xFF76FF03)
+                                active -> primary
+                                else -> Color.White.copy(alpha = 0.15f)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(11.dp)
+                                    .rotate(45f)
+                                    .background(pipColor, RoundedCornerShape(2.dp))
                             )
                         }
                     }
                 }
 
-                // Combo streak multiplier badge
-                if (uiState.comboStreak > 1) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = uiState.colorPalette.secondary),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.padding(top = 8.dp)
-                    ) {
-                        Text(
-                            text = "${uiState.multiplier}x MULTIPLIER (${uiState.comboStreak} STREAK)",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            // Right side: Audio Mute & Location / Illusion badge
-            Column(horizontalAlignment = Alignment.End) {
                 IconButton(
                     onClick = onToggleMute,
                     modifier = Modifier
+                        .size(34.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF121626).copy(alpha = 0.85f))
+                        .background(Color.White.copy(alpha = 0.08f))
                 ) {
                     Icon(
                         imageVector = if (uiState.isToneMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = "Mute Tones",
-                        tint = uiState.colorPalette.primary
+                        tint = primary,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
+            }
 
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF121626).copy(alpha = 0.85f)),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.padding(top = 8.dp)
+            // Stage & Level Pill + Progress Bar
+            Spacer(modifier = Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xFF0C1020).copy(alpha = 0.8f))
+                    .border(1.dp, primary.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "STAGE ${uiState.stage} • LV.${uiState.levelInStage} • ${cfg.name}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White,
+                    letterSpacing = 1.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            val pct = (uiState.hitsInLevel.toFloat() / uiState.hitsNeeded.coerceAtLeast(1)).coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .width(210.dp)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = 0.12f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(pct)
+                        .background(Brush.horizontalGradient(listOf(primary, secondary, accent)))
+                )
+            }
+
+            if (cfg.twists.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF9D00FF).copy(alpha = 0.28f))
+                        .border(1.dp, Color(0xFF9D00FF).copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = uiState.placeName,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = uiState.colorPalette.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        text = "⚡ ${cfg.twists.joinToString(" + ") { it.label }}",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFFE9C7FF),
+                        letterSpacing = 1.sp
                     )
                 }
             }
         }
 
-        // Tap Feedback Center Banner
-        AnimatedVisibility(
-            visible = uiState.tapFeedback != TapFeedback.NONE,
-            enter = fadeIn() + scaleIn(),
-            exit = fadeOut() + scaleOut(),
-            modifier = Modifier.align(Alignment.Center)
+        // Bottom Illusion & Track Badge
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 26.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF0C1020).copy(alpha = 0.8f))
+                .border(1.dp, primary.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                .padding(horizontal = 16.dp, vertical = 6.dp)
         ) {
-            when (uiState.tapFeedback) {
-                TapFeedback.PERFECT -> {
-                    Text(
-                        text = "PERFECT TURN!",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Black,
-                        color = uiState.colorPalette.accent
-                    )
-                }
-                TapFeedback.GOOD -> {
-                    Text(
-                        text = "TURN!",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = uiState.colorPalette.primary
-                    )
-                }
-                TapFeedback.MISS -> {
-                    Text(
-                        text = "MISSED TURN!",
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color.Red
-                    )
-                }
-                else -> {}
-            }
+            Text(
+                text = "${cfg.illusion.title.uppercase()} • ${cfg.track.label}",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = primary,
+                letterSpacing = 1.3.sp
+            )
         }
+    }
+}
+
+@Composable
+private fun StatColumn(label: String, value: String, color: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = label,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color(0xFF8E9AAF),
+            letterSpacing = 1.sp
+        )
+        Text(
+            text = value,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Black,
+            color = color
+        )
     }
 }

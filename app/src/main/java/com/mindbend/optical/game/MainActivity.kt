@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import com.mindbend.optical.game.model.GameEngine
 import com.mindbend.optical.game.model.GameState
@@ -29,7 +28,7 @@ class MainActivity : ComponentActivity() {
                 val uiState by gameEngine.uiState.collectAsState()
                 var showGallery by remember { mutableStateOf(false) }
 
-                // Frame loop for smooth 60fps canvas animation & runner physics
+                // Frame loop for smooth 60fps canvas animation & perceptual physics
                 LaunchedEffect(Unit) {
                     var lastTime = System.nanoTime()
                     while (true) {
@@ -56,10 +55,8 @@ class MainActivity : ComponentActivity() {
                             } else Modifier
                         )
                 ) {
-                    // Background Optical Illusion Canvas (active on all screens)
                     OpticalIllusionCanvas(
                         uiState = uiState,
-                        pathNodes = gameEngine.getPathNodes(),
                         modifier = Modifier.fillMaxSize()
                     )
 
@@ -76,7 +73,8 @@ class MainActivity : ComponentActivity() {
                                 StartScreen(
                                     uiState = uiState,
                                     onStartGame = { gameEngine.startGame() },
-                                    onSelectIllusion = { gameEngine.selectIllusion(it) },
+                                    onSelectMode = { gameEngine.setGameMode(it) },
+                                    onSelectStartStage = { gameEngine.selectStartingStage(it) },
                                     onSelectPalette = { gameEngine.selectPalette(it) },
                                     onToggleMute = { gameEngine.toggleToneMute() }
                                 )
@@ -91,7 +89,8 @@ class MainActivity : ComponentActivity() {
                                 GameOverScreen(
                                     uiState = uiState,
                                     onPlayAgain = { gameEngine.startGame() },
-                                    onOpenGallery = { showGallery = true }
+                                    onOpenGallery = { showGallery = true },
+                                    onBackHome = { gameEngine.returnToStart() }
                                 )
                             }
                         }

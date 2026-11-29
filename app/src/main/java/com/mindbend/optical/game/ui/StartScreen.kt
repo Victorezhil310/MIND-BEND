@@ -10,11 +10,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,35 +23,42 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mindbend.optical.game.model.ColorPalette
+import com.mindbend.optical.game.model.GameMode
 import com.mindbend.optical.game.model.MindBendUiState
-import com.mindbend.optical.game.model.OpticalIllusionType
+import com.mindbend.optical.game.model.StageGenerator
 
 @Composable
 fun StartScreen(
     uiState: MindBendUiState,
     onStartGame: () -> Unit,
-    onSelectIllusion: (OpticalIllusionType) -> Unit,
+    onSelectMode: (GameMode) -> Unit,
+    onSelectStartStage: (Int) -> Unit,
     onSelectPalette: (ColorPalette) -> Unit,
     onToggleMute: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showHowToPlay by remember { mutableStateOf(false) }
 
-    // Pulsating animation for "TAP TO START"
+    val cfg = uiState.stageConfig
+    val primary = if (uiState.useCustomPalette) uiState.colorPalette.primary else cfg.primary
+    val secondary = if (uiState.useCustomPalette) uiState.colorPalette.secondary else cfg.secondary
+    val accent = if (uiState.useCustomPalette) uiState.colorPalette.accent else cfg.accent
+
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val scalePulse by infiniteTransition.animateFloat(
-        initialValue = 0.95f,
-        targetValue = 1.05f,
+        initialValue = 0.96f,
+        targetValue = 1.04f,
         animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = LinearEasing),
+            animation = tween(850, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "scale"
     )
+
+    val stageList = remember { (1..10).toList() + listOf(15, 25) }
 
     Box(
         modifier = modifier
@@ -62,15 +68,15 @@ fun StartScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Bar: Mute button & How to Play
+            // Top Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp),
+                    .padding(top = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -78,12 +84,12 @@ fun StartScreen(
                     onClick = onToggleMute,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color(0xFF1F2338))
+                        .background(Color(0xFF15192B))
                 ) {
                     Icon(
-                        imageVector = if (uiState.isToneMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                        imageVector = if (uiState.isToneMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = "Toggle Audio Tones",
-                        tint = uiState.colorPalette.primary
+                        tint = primary
                     )
                 }
 
@@ -91,240 +97,191 @@ fun StartScreen(
                     onClick = { showHowToPlay = true },
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color(0xFF1F2338))
+                        .background(Color(0xFF15192B))
                 ) {
                     Icon(
                         imageVector = Icons.Default.HelpOutline,
                         contentDescription = "How to Play",
-                        tint = uiState.colorPalette.accent
+                        tint = accent
                     )
                 }
             }
 
-            // Title Banner
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            // Title & Stats Card
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "MIND BEND",
-                    fontSize = 46.sp,
+                    text = "MIND BEND ∞",
+                    fontSize = 42.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,
-                    letterSpacing = 4.sp
+                    letterSpacing = 3.sp
                 )
-
                 Text(
-                    text = "OPTICAL ILLUSION RUNNER",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = uiState.colorPalette.primary,
-                    letterSpacing = 2.sp,
+                    text = "PERCEPTUAL TAP ODYSSEY",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = primary,
+                    letterSpacing = 2.5.sp,
                     modifier = Modifier.padding(top = 4.dp)
                 )
 
-                // Highest Tap & High Score Card
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF171A29).copy(alpha = 0.9f)),
-                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101426).copy(alpha = 0.88f)),
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
-                        .padding(top = 20.dp)
-                        .border(1.dp, uiState.colorPalette.primary.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                        .padding(top = 18.dp)
+                        .border(1.dp, primary.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = "HIGHEST TAP",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Gray
-                            )
-                            Text(
-                                text = "${uiState.highestTapCount}",
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = uiState.colorPalette.accent
-                            )
+                            Text("BEST STAGE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                            Text("STG ${uiState.highestStage}", fontSize = 20.sp, fontWeight = FontWeight.Black, color = secondary)
                         }
-
-                        Divider(
-                            modifier = Modifier
-                                .height(36.dp)
-                                .width(1.dp),
-                            color = Color.Gray.copy(alpha = 0.3f)
-                        )
-
+                        HorizontalDivider(modifier = Modifier.height(32.dp).width(1.dp), color = Color.White.copy(alpha = 0.15f))
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = "BEST SCORE",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Gray
-                            )
-                            Text(
-                                text = "${uiState.highScore}",
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = uiState.colorPalette.primary
-                            )
+                            Text("BEST SCORE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                            Text("${uiState.highScore}", fontSize = 20.sp, fontWeight = FontWeight.Black, color = primary)
+                        }
+                        HorizontalDivider(modifier = Modifier.height(32.dp).width(1.dp), color = Color.White.copy(alpha = 0.15f))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("BEST TAPS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                            Text("${uiState.highestTapCount}", fontSize = 20.sp, fontWeight = FontWeight.Black, color = accent)
                         }
                     }
                 }
             }
 
-            // Optical Illusion Selector Carousel
+            // Mode Switcher & Starting Stage Selector
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp)
+                ) {
+                    GameMode.values().forEach { mode ->
+                        val selected = uiState.gameMode == mode
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) primary.copy(alpha = 0.18f) else Color(0xFF14182B).copy(alpha = 0.85f))
+                                .border(1.5.dp, if (selected) primary else Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+                                .clickable { onSelectMode(mode) }
+                                .padding(vertical = 10.dp, horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(mode.title, fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color.White)
+                            Text(mode.subtitle, fontSize = 9.sp, color = Color(0xFF9FB0C9), modifier = Modifier.padding(top = 2.dp))
+                        }
+                    }
+                }
+
                 Text(
-                    text = "SELECT OPTICAL ILLUSION",
-                    fontSize = 12.sp,
+                    text = "STARTING DIMENSION (1 → ∞)",
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = Color.White.copy(alpha = 0.72f),
                     letterSpacing = 1.5.sp,
-                    modifier = Modifier.padding(bottom = 10.dp)
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
 
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    items(OpticalIllusionType.values()) { illusion ->
-                        val isSelected = uiState.illusionType == illusion
-                        Box(
+                    items(stageList) { stNum ->
+                        val stCfg = StageGenerator.getStageConfig(stNum)
+                        val isSelected = uiState.selectedStartStage == stNum
+                        Column(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    if (isSelected) uiState.colorPalette.primary.copy(alpha = 0.25f)
-                                    else Color(0xFF1E2436).copy(alpha = 0.8f)
-                                )
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) uiState.colorPalette.primary else Color.Transparent,
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .clickable { onSelectIllusion(illusion) }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            contentAlignment = Alignment.Center
+                                .background(if (isSelected) secondary.copy(alpha = 0.22f) else Color(0xFF14182B).copy(alpha = 0.85f))
+                                .border(if (isSelected) 2.dp else 1.dp, if (isSelected) secondary else Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                                .clickable { onSelectStartStage(stNum) }
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = illusion.title,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) Color.White else Color.LightGray
-                                )
-                                Text(
-                                    text = illusion.difficulty,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = when (illusion.difficulty) {
-                                        "NORMAL" -> Color(0xFF76FF03)
-                                        "HARD" -> Color(0xFFFFD700)
-                                        "EXPERT" -> Color(0xFFFF9100)
-                                        else -> Color(0xFFFF1744)
-                                    }
-                                )
-                            }
+                            Text("STAGE $stNum", fontSize = 10.sp, fontWeight = FontWeight.Black, color = stCfg.primary)
+                            Text(stCfg.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(
+                                text = if (stCfg.twists.isEmpty()) stCfg.track.label else stCfg.twists.joinToString(" • ") { it.label },
+                                fontSize = 9.sp,
+                                color = Color(0xFFB6C2D9)
+                            )
                         }
                     }
                 }
 
                 // Color Palette Switcher
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(top = 16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(top = 14.dp)
                 ) {
                     ColorPalette.values().forEach { palette ->
-                        val isSelected = uiState.colorPalette == palette
+                        val isSelected = uiState.useCustomPalette && uiState.colorPalette == palette
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(30.dp)
                                 .clip(CircleShape)
                                 .background(palette.primary)
-                                .border(
-                                    width = if (isSelected) 3.dp else 0.dp,
-                                    color = Color.White,
-                                    shape = CircleShape
-                                )
+                                .border(width = if (isSelected) 3.dp else 0.dp, color = Color.White, shape = CircleShape)
                                 .clickable { onSelectPalette(palette) }
                         )
                     }
                 }
             }
 
-            // Start Button
+            // Start CTA
             Button(
                 onClick = onStartGame,
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                 contentPadding = PaddingValues(0.dp),
-                shape = RoundedCornerShape(30.dp),
+                shape = RoundedCornerShape(32.dp),
                 modifier = Modifier
-                    .fillMaxWidth(0.85f)
-                    .height(64.dp)
+                    .fillMaxWidth(0.9f)
+                    .height(62.dp)
                     .scale(scalePulse)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(uiState.colorPalette.primary, uiState.colorPalette.secondary)
-                            ),
-                            shape = RoundedCornerShape(30.dp)
-                        ),
+                        .background(Brush.horizontalGradient(listOf(primary, accent)), RoundedCornerShape(32.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = "Start",
-                            tint = Color.Black,
-                            modifier = Modifier.size(32.dp)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = "Start", tint = Color.Black, modifier = Modifier.size(30.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "TAP TO RUN",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color.Black,
-                            letterSpacing = 2.sp
-                        )
+                        Text("TAP TO BEND REALITY", fontSize = 17.sp, fontWeight = FontWeight.Black, color = Color.Black, letterSpacing = 1.5.sp)
                     }
                 }
             }
         }
 
-        // How To Play Dialog
         if (showHowToPlay) {
             AlertDialog(
                 onDismissRequest = { showHowToPlay = false },
-                containerColor = Color(0xFF171A29),
+                containerColor = Color(0xFF13172B),
                 title = {
-                    Text(
-                        text = "HOW TO PLAY",
-                        color = uiState.colorPalette.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("HOW TO BEND REALITY", color = primary, fontWeight = FontWeight.Black)
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("1. Auto-Runner: Your orb constantly moves forward along shifting optical illusion tracks.")
-                        Text("2. Tap to Turn: Tap the screen when approaching yellow turn circles on the track.")
-                        Text("3. Tap to Tone: Every tap plays a soothing pentatonic synth chime and changes tone state.")
-                        Text("4. Endless Illusions: Survive as tracks bend, shift perspective, and accelerate infinitely!")
+                        Text("1. Phase Lock: Tap the screen the instant your Prism Orb glides inside the glowing Phase Gate.", color = Color.White, fontSize = 13.sp)
+                        Text("2. Reality Twists: Each Stage introduces perceptual twists — Reverse Spin, Ring Swap, Phantom Decoys, Time Shear, Troxler Ghost, and Kaleidoscope.", color = Color.White, fontSize = 13.sp)
+                        Text("3. Avoid Decoys: Dashed red/pink gates are mirages! Only lock solid neon gates.", color = Color.White, fontSize = 13.sp)
+                        Text("4. Infinite Stages (1 → ∞): Clear 3 Levels to trigger a Portal Warp into procedurally generated dimensions forever.", color = Color.White, fontSize = 13.sp)
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = { showHowToPlay = false }) {
-                        Text("GOT IT!", color = uiState.colorPalette.accent, fontWeight = FontWeight.Bold)
+                        Text("ENTER THE VOID", color = accent, fontWeight = FontWeight.Black)
                     }
                 }
             )
