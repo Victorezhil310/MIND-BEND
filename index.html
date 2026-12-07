@@ -480,9 +480,38 @@
         }
         .footer-link:hover { color: var(--cyan); }
 
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 10px;
+            text-align: left;
+        }
+        .setting-row strong { display: block; font-size: 0.8rem; color: #FFFFFF; }
+        .setting-row small { font-size: 0.68rem; color: #8E9AAF; }
+        .toggle-pill {
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+            font-size: 0.7rem;
+            font-weight: 900;
+            cursor: pointer;
+        }
+        .toggle-pill.on {
+            background: var(--lime);
+            color: #03050F;
+            border-color: var(--lime);
+        }
+
         @media (max-width: 520px) {
-            .hud-top { gap: 10px; padding: 8px 14px; }
-            .hud-val { font-size: 1.02rem; }
+            .hud-top { gap: 8px; padding: 8px 12px; }
+            .hud-val { font-size: 1.0rem; }
             .stage-hud { top: 72px; }
         }
     </style>
@@ -522,6 +551,8 @@
             <span id="bestVal" class="hud-val amber">0</span>
         </div>
         <button id="muteBtn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings">⚙️</button>
+        <button id="backToStartBtn" class="icon-btn" title="Back to Start" aria-label="Back to Start" style="display:none; border-color:rgba(255,0,122,0.65);">←</button>
     </div>
 
     <!-- Stage & Twist Progress -->
@@ -587,6 +618,45 @@
         </div>
     </div>
 
+    <!-- Settings Overlay -->
+    <div id="settingsOverlay" class="overlay-screen hidden">
+        <div class="panel-card">
+            <div class="brand-title" style="font-size:1.9rem;">SETTINGS ∞</div>
+            <div id="apiStatusSub" class="brand-sub" style="font-size:0.7rem;">API SYNC • VERSION 2.0</div>
+
+            <div class="setting-row">
+                <div>
+                    <strong>Synth Audio & Chimes</strong>
+                    <small>Pentatonic harmonic bells & sub-bass</small>
+                </div>
+                <button id="setSoundBtn" class="toggle-pill on" type="button">ON</button>
+            </div>
+            <div class="setting-row">
+                <div>
+                    <strong>Haptics Vibration</strong>
+                    <small>Tactile feedback on Phase Gate lock</small>
+                </div>
+                <button id="setHapticsBtn" class="toggle-pill on" type="button">ON</button>
+            </div>
+            <div class="setting-row">
+                <div>
+                    <strong>Reduced Motion / Comfort</strong>
+                    <small>Softens chroma flashes & camera recoil</small>
+                </div>
+                <button id="setMotionBtn" class="toggle-pill" type="button">OFF</button>
+            </div>
+            <div class="setting-row">
+                <div>
+                    <strong>Live Daily Infinity Stage</strong>
+                    <small id="dailyStageInfo">Synced Challenge Stage</small>
+                </div>
+                <button id="jumpDailyBtn" class="toggle-pill on" type="button">PLAY</button>
+            </div>
+
+            <button id="closeSettingsBtn" class="cta-btn" type="button">BACK TO GAME</button>
+        </div>
+    </div>
+
     <div class="footer-bar">
         <a href="/privacy" class="footer-link">PRIVACY</a>
         <span style="color:rgba(255,255,255,0.2);">|</span>
@@ -613,9 +683,9 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // ---------- Curated Stages 1..14 + Procedural Infinite Generator 15..∞ ----------
-    const TRACKS = ['ORBIT', 'PENROSE', 'TESSERACT', 'MOBIUS', 'DUAL_RING', 'HEXAPRISM', 'STAR_WAVE', 'SPIRAL'];
-    const ILLUSIONS = ['PENROSE_LOOP', 'FRASER_VORTEX', 'CAFE_WALL', 'INFINITY_TUBE', 'MOIRE_MATRIX', 'HERMANN_GRID', 'AMES_HALL', 'OUCHI_DRIFT', 'KALEIDOSCOPE', 'PRISM_VOID'];
+    // ---------- Curated Stages 1..18 + Procedural Infinite Generator 19..∞ ----------
+    const TRACKS = ['ORBIT', 'PENROSE', 'TESSERACT', 'MOBIUS', 'DUAL_RING', 'HEXAPRISM', 'STAR_WAVE', 'SPIRAL', 'TREFOIL_KNOT', 'BUTTERFLY_INFINITY', 'HYPER_CUBE_PATH'];
+    const ILLUSIONS = ['PENROSE_LOOP', 'FRASER_VORTEX', 'CAFE_WALL', 'INFINITY_TUBE', 'MOIRE_MATRIX', 'HERMANN_GRID', 'AMES_HALL', 'OUCHI_DRIFT', 'KALEIDOSCOPE', 'PRISM_VOID', 'ZOLLNER_WARP', 'EBBINGHAUS_PULSE', 'SACRED_TORUS'];
     const TEXTURES = ['SCANLINE_LATTICE', 'HEX_MESH', 'VORONOI_SHARD', 'RADIAL_MANDALA', 'INTERFERENCE_GRID'];
     const TWISTS = {
         NONE: 'PURE PHASE',
@@ -642,7 +712,11 @@
         { stage: 11, name: 'NEURAL TESSERACT', track: 'TESSERACT', illusion: 'PRISM_VOID', texture: 'HEX_MESH', twists: ['PHANTOM', 'TIME_SHEAR'], primary: '#00FFA3', secondary: '#7B2CBF', accent: '#FFD60A', baseSpeed: 0.40 },
         { stage: 12, name: 'CHROMATIC LABYRINTH', track: 'STAR_WAVE', illusion: 'CAFE_WALL', texture: 'SCANLINE_LATTICE', twists: ['CHROMA_PULSE', 'KALEIDOSCOPE'], primary: '#FF2A85', secondary: '#00E5FF', accent: '#B5FF00', baseSpeed: 0.41 },
         { stage: 13, name: 'GRAVITY PARADOX', track: 'SPIRAL', illusion: 'OUCHI_DRIFT', texture: 'VORONOI_SHARD', twists: ['REVERSE', 'TROXLER'], primary: '#FF9E00', secondary: '#3A86FF', accent: '#FF006E', baseSpeed: 0.42 },
-        { stage: 14, name: 'ETHER SINGULARITY ∞', track: 'MOBIUS', illusion: 'KALEIDOSCOPE', texture: 'RADIAL_MANDALA', twists: ['KALEIDOSCOPE', 'REVERSE', 'TIME_SHEAR'], primary: '#72EFDD', secondary: '#F72585', accent: '#B5179E', baseSpeed: 0.43 }
+        { stage: 14, name: 'ETHER SINGULARITY ∞', track: 'MOBIUS', illusion: 'KALEIDOSCOPE', texture: 'RADIAL_MANDALA', twists: ['KALEIDOSCOPE', 'REVERSE', 'TIME_SHEAR'], primary: '#72EFDD', secondary: '#F72585', accent: '#B5179E', baseSpeed: 0.43 },
+        { stage: 15, name: 'INFINITY LOOP NEXUS ∞', track: 'TREFOIL_KNOT', illusion: 'ZOLLNER_WARP', texture: 'INTERFERENCE_GRID', twists: ['REVERSE', 'PHANTOM'], primary: '#00F5D4', secondary: '#F15BB5', accent: '#FEE440', baseSpeed: 0.44 },
+        { stage: 16, name: 'BUTTERFLY PARADOX ∞', track: 'BUTTERFLY_INFINITY', illusion: 'EBBINGHAUS_PULSE', texture: 'HEX_MESH', twists: ['TIME_SHEAR', 'CHROMA_PULSE'], primary: '#9B5DE5', secondary: '#00BBF9', accent: '#00F5D4', baseSpeed: 0.45 },
+        { stage: 17, name: 'HYPER-TORUS MATRIX ∞', track: 'HYPER_CUBE_PATH', illusion: 'SACRED_TORUS', texture: 'VORONOI_SHARD', twists: ['KALEIDOSCOPE', 'PHANTOM'], primary: '#FF006E', secondary: '#00F5D4', accent: '#FFBE0B', baseSpeed: 0.46 },
+        { stage: 18, name: 'OMEGA INFINITY ∞', track: 'TREFOIL_KNOT', illusion: 'SACRED_TORUS', texture: 'RADIAL_MANDALA', twists: ['REVERSE', 'TIME_SHEAR', 'KALEIDOSCOPE'], primary: '#00E5FF', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.47 }
     ];
 
     const INF_PREFIXES = ['HYPER', 'QUANTUM', 'ASTRAL', 'OMEGA', 'CHRONO', 'PARADOX', 'NEURAL', 'VOID', 'PRISM', 'ZENITH', 'ETHER', 'SOLARIS'];
@@ -656,7 +730,7 @@
         // Deterministic procedural infinity generator for Stage 15 .. ∞
         const seed = stageNum * 2654435761 >>> 0;
         const track = TRACKS[(stageNum + (seed % 7)) % TRACKS.length];
-        const illusion = ILLUSIONS[(stageNum * 3 + ((seed >> 4) % 10)) % ILLUSIONS.length];
+        const illusion = ILLUSIONS[(stageNum * 3 + ((seed >> 4) % ILLUSIONS.length)) % ILLUSIONS.length];
         const texture = TEXTURES[(stageNum * 2 + ((seed >> 6) % TEXTURES.length)) % TEXTURES.length];
         const prefix = INF_PREFIXES[(stageNum + (seed % 11)) % INF_PREFIXES.length];
         const noun = INF_NOUNS[(stageNum * 2 + ((seed >> 8) % 9)) % INF_NOUNS.length];
@@ -768,6 +842,23 @@
                 const r = radius * (0.76 + 0.26 * Math.sin(a * 2 + timeSec * 1.3));
                 x = Math.cos(a) * r;
                 y = Math.sin(a) * r;
+                break;
+            }
+            case 'TREFOIL_KNOT': {
+                const r = radius * (0.72 + 0.38 * Math.cos(3 * a));
+                x = Math.cos(a) * r;
+                y = Math.sin(a) * r;
+                break;
+            }
+            case 'BUTTERFLY_INFINITY': {
+                x = Math.sin(a) * (1 + 0.38 * Math.cos(2 * a)) * radius;
+                y = Math.sin(2 * a) * 0.68 * radius;
+                break;
+            }
+            case 'HYPER_CUBE_PATH': {
+                const tilt = Math.sin(timeSec * 0.85) * 0.25;
+                x = Math.cos(a) * radius * 1.05;
+                y = Math.sin(a) * radius * (0.85 + 0.22 * Math.cos(2 * a + tilt));
                 break;
             }
             default: {
@@ -970,21 +1061,103 @@
     const startOverlay = document.getElementById('startOverlay');
     const gameOverOverlay = document.getElementById('gameOverOverlay');
     const muteBtn = document.getElementById('muteBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const backToStartBtn = document.getElementById('backToStartBtn');
+    const settingsOverlay = document.getElementById('settingsOverlay');
     const stageGrid = document.getElementById('stageGrid');
+
+    let hapticsEnabled = localStorage.getItem('mindbend_haptics') !== '0';
+    let reducedMotion = localStorage.getItem('mindbend_reduced_motion') === '1';
+    let dailyStage = 1 + (Math.floor(Date.now() / 86400000) % 18);
 
     function syncMuteIcon() {
         muteBtn.textContent = isMuted ? '🔇' : '🔊';
     }
+    function syncSettingsUI() {
+        const sBtn = document.getElementById('setSoundBtn');
+        const hBtn = document.getElementById('setHapticsBtn');
+        const mBtn = document.getElementById('setMotionBtn');
+        sBtn.textContent = isMuted ? 'OFF' : 'ON';
+        sBtn.classList.toggle('on', !isMuted);
+        hBtn.textContent = hapticsEnabled ? 'ON' : 'OFF';
+        hBtn.classList.toggle('on', hapticsEnabled);
+        mBtn.textContent = reducedMotion ? 'ON' : 'OFF';
+        mBtn.classList.toggle('on', reducedMotion);
+        document.getElementById('dailyStageInfo').textContent = `Stage ${dailyStage}: ${getStageConfig(dailyStage).name}`;
+    }
     syncMuteIcon();
+    syncSettingsUI();
+
     muteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         isMuted = !isMuted;
         localStorage.setItem('mindbend_muted', isMuted ? '1' : '0');
         syncMuteIcon();
+        syncSettingsUI();
     });
 
-    // Populate Starting Stage selector chips (Stages 1..14 + Infinity milestones)
-    const quickStages = [...SIGNATURE_STAGES.map(s => s.stage), 20, 30];
+    settingsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        syncSettingsUI();
+        settingsOverlay.classList.remove('hidden');
+    });
+
+    document.getElementById('closeSettingsBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        settingsOverlay.classList.add('hidden');
+    });
+    document.getElementById('setSoundBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        isMuted = !isMuted;
+        localStorage.setItem('mindbend_muted', isMuted ? '1' : '0');
+        syncMuteIcon();
+        syncSettingsUI();
+    });
+    document.getElementById('setHapticsBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        hapticsEnabled = !hapticsEnabled;
+        localStorage.setItem('mindbend_haptics', hapticsEnabled ? '1' : '0');
+        syncSettingsUI();
+    });
+    document.getElementById('setMotionBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        reducedMotion = !reducedMotion;
+        localStorage.setItem('mindbend_reduced_motion', reducedMotion ? '1' : '0');
+        syncSettingsUI();
+    });
+    document.getElementById('jumpDailyBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.selectedStartStage = dailyStage;
+        settingsOverlay.classList.add('hidden');
+        startNewRun();
+    });
+
+    backToStartBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.phase = 'START';
+        state.gates = [];
+        state.cpuGate = null;
+        startOverlay.classList.remove('hidden');
+        gameOverOverlay.classList.add('hidden');
+        updateHud();
+    });
+
+    // Live API sync (falls back cleanly when run offline/static)
+    fetch('/api/status')
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+            if (data && data.ok) {
+                dailyStage = data.dailyStage || dailyStage;
+                document.getElementById('apiStatusSub').textContent = `LIVE API CONNECTED • v${data.version} • ${data.dayKey}`;
+                syncSettingsUI();
+            }
+        })
+        .catch(() => {
+            document.getElementById('apiStatusSub').textContent = 'OFFLINE / LOCAL MODE • VERSION 2.0';
+        });
+
+    // Populate Starting Stage selector chips (Stages 1..18 + Infinity milestones)
+    const quickStages = [...SIGNATURE_STAGES.map(s => s.stage), 25, 40];
     quickStages.forEach(num => {
         const cfg = getStageConfig(num);
         const btn = document.createElement('button');
@@ -1059,6 +1232,7 @@
         elIllusionBadge.textContent = `${cfg.illusion.replace('_', ' ')} • ${cfg.texture ? cfg.texture.replace('_', ' ') : 'VOID'} • ${cfg.track.replace('_', ' ')}`;
         elIllusionBadge.style.color = cfg.primary;
         elIllusionBadge.style.borderColor = cfg.primary;
+        backToStartBtn.style.display = state.phase === 'PLAYING' ? 'flex' : 'none';
     }
 
     // ---------- Gate Spawning ----------
@@ -1340,15 +1514,18 @@
             if (cfg.track === 'DUAL_RING' || cfg.twists.includes('RING_SWAP')) {
                 state.orbRing = realGate.ring;
             }
-            if (cfg.twists.includes('CHROMA_PULSE') && isPerfect) {
+            if (cfg.twists.includes('CHROMA_PULSE') && isPerfect && !reducedMotion) {
                 state.invertFlash = 0.55;
             }
 
-            state.targetCamRot += (state.orbDir > 0 ? 1 : -1) * (isPerfect ? 36 : 22);
-            state.camScale = isPerfect ? 1.09 : 1.045;
-            state.chromaFlash = isPerfect ? 0.95 : 0.45;
-            state.shake = isPerfect ? 9 : 4;
-            if (isPerfect) state.hitStopSec = 0.022;
+            state.targetCamRot += (state.orbDir > 0 ? 1 : -1) * (reducedMotion ? 8 : (isPerfect ? 36 : 22));
+            state.camScale = reducedMotion ? 1.0 : (isPerfect ? 1.09 : 1.045);
+            state.chromaFlash = reducedMotion ? 0 : (isPerfect ? 0.95 : 0.45);
+            state.shake = reducedMotion ? 0 : (isPerfect ? 9 : 4);
+            if (isPerfect && !reducedMotion) state.hitStopSec = 0.022;
+            if (hapticsEnabled && navigator.vibrate) {
+                navigator.vibrate(isPerfect ? 22 : 10);
+            }
 
             playTapChord(state.taps, isPerfect, state.combo);
 
@@ -1700,6 +1877,72 @@
                     ctx.quadraticCurveTo(R * 0.7, sway, R * 1.9, 0);
                     ctx.stroke();
                     ctx.restore();
+                }
+                break;
+            }
+            case 'ZOLLNER_WARP': {
+                const span = Math.max(W, H) * 0.8;
+                const spacing = 74;
+                const tickLen = 18;
+                const shift = (t * 28) % spacing;
+                for (let idx = -6; idx <= 6; idx++) {
+                    const x = idx * spacing;
+                    const col = idx % 2 === 0 ? cfg.primary : cfg.secondary;
+                    ctx.strokeStyle = col;
+                    ctx.globalAlpha = 0.25;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(x, -span);
+                    ctx.lineTo(x, span);
+                    ctx.stroke();
+                    const sign = idx % 2 === 0 ? 1 : -1;
+                    for (let y = -span + shift; y < span; y += 42) {
+                        ctx.beginPath();
+                        ctx.moveTo(x - tickLen, y - tickLen * sign);
+                        ctx.lineTo(x + tickLen, y + tickLen * sign);
+                        ctx.stroke();
+                    }
+                }
+                break;
+            }
+            case 'EBBINGHAUS_PULSE': {
+                const orbitR = Math.min(W, H) * 0.26;
+                for (let c = 0; c < 2; c++) {
+                    const cx0 = (c === 0 ? -1 : 1) * orbitR * 0.72;
+                    const cy0 = Math.sin(t * 1.4 + c * 3.14) * 30;
+                    const surroundR = c === 0 ? 28 + Math.sin(t * 2) * 8 : 11 + Math.cos(t * 2) * 4;
+                    const ringDist = c === 0 ? 74 : 44;
+                    ctx.strokeStyle = cfg.accent;
+                    ctx.globalAlpha = 0.34;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(cx0, cy0, 16, 0, Math.PI * 2);
+                    ctx.stroke();
+                    const count = c === 0 ? 6 : 8;
+                    for (let i = 0; i < count; i++) {
+                        const a = (Math.PI * 2 * i) / count + t * (c === 0 ? 0.4 : -0.5);
+                        ctx.strokeStyle = c === 0 ? cfg.primary : cfg.secondary;
+                        ctx.globalAlpha = 0.25;
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.arc(cx0 + Math.cos(a) * ringDist, cy0 + Math.sin(a) * ringDist, surroundR, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                }
+                break;
+            }
+            case 'SACRED_TORUS': {
+                ctx.rotate(t * 0.32);
+                const majorR = Math.min(W, H) * 0.24;
+                const minorR = Math.min(W, H) * 0.14;
+                for (let i = 0; i < 18; i++) {
+                    const a = (Math.PI * 2 * i) / 18 + t * 0.25;
+                    ctx.strokeStyle = i % 3 === 0 ? cfg.accent : (i % 2 === 0 ? cfg.primary : cfg.secondary);
+                    ctx.globalAlpha = 0.24;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * majorR, Math.sin(a) * majorR, minorR, 0, Math.PI * 2);
+                    ctx.stroke();
                 }
                 break;
             }

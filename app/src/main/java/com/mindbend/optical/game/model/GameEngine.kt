@@ -123,6 +123,8 @@ data class MindBendUiState(
     val useCustomPalette: Boolean = false,
     val customIllusionOverride: OpticalIllusionType? = null,
     val isToneMuted: Boolean = false,
+    val hapticsEnabled: Boolean = true,
+    val reducedMotion: Boolean = false,
     val tapFeedback: TapFeedback = TapFeedback.NONE,
     val timeSec: Float = 0f,
     val cameraAngleDeg: Float = 0f,
@@ -164,12 +166,19 @@ class GameEngine(private val context: Context) {
             highestTapCount = prefs.getInt(KEY_HIGHEST_TAPS, 0),
             highScore = prefs.getInt(KEY_HIGH_SCORE, 0),
             highestStage = prefs.getInt(KEY_HIGHEST_STAGE, 1),
+            isToneMuted = prefs.getBoolean(KEY_MUTED, false),
+            hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
+            reducedMotion = prefs.getBoolean(KEY_REDUCED_MOTION, false),
             stars = activeStars
         )
     )
     val uiState: StateFlow<MindBendUiState> = _uiState.asStateFlow()
 
-    val toneSynthesizer = ToneSynthesizer()
+    val toneSynthesizer = ToneSynthesizer().apply {
+        setMuted(prefs.getBoolean(KEY_MUTED, false))
+    }
+
+    var onTapHaptic: ((Boolean) -> Unit)? = null
 
     private var targetCameraAngle = 0f
     private var targetCameraScale = 1.0f
@@ -207,8 +216,27 @@ class GameEngine(private val context: Context) {
 
     fun toggleToneMute(): Boolean {
         val isMuted = toneSynthesizer.toggleMute()
+        prefs.edit().putBoolean(KEY_MUTED, isMuted).apply()
         _uiState.value = _uiState.value.copy(isToneMuted = isMuted)
         return isMuted
+    }
+
+    fun toggleHaptics(): Boolean {
+        val next = !_uiState.value.hapticsEnabled
+        prefs.edit().putBoolean(KEY_HAPTICS, next).apply()
+        _uiState.value = _uiState.value.copy(hapticsEnabled = next)
+        return next
+    }
+
+    fun toggleReducedMotion(): Boolean {
+        val next = !_uiState.value.reducedMotion
+        prefs.edit().putBoolean(KEY_REDUCED_MOTION, next).apply()
+        _uiState.value = _uiState.value.copy(reducedMotion = next)
+        return next
+    }
+
+    fun release() {
+        toneSynthesizer.release()
     }
 
     fun returnToStart() {
@@ -502,10 +530,13 @@ class GameEngine(private val context: Context) {
                 realGate.ring
             } else state.orbRing
 
-            targetCameraAngle += (if (newOrbDir > 0) 1f else -1f) * (if (isPerfect) 36f else 22f)
-            targetCameraScale = if (isPerfect) 1.085f else 1.045f
-            if (isPerfect) hitStopSec = 0.02f
+            targetCameraAngle += (if (newOrbDir > 0) 1f else -1f) * (if (state.reducedMotion) 8f else if (isPerfect) 36f else 22f)
+            targetCameraScale = if (state.reducedMotion) 1.0f else if (isPerfect) 1.085f else 1.045f
+            if (isPerfect && !state.reducedMotion) hitStopSec = 0.02f
             feedbackTimerSec = 0.45f
+            if (state.hapticsEnabled) {
+                onTapHaptic?.invoke(isPerfect)
+            }
 
             val paletteAccent = if (state.useCustomPalette) state.colorPalette.accent else cfg.accent
             val palettePrimary = if (state.useCustomPalette) state.colorPalette.primary else cfg.primary
@@ -600,10 +631,10 @@ class GameEngine(private val context: Context) {
                 gates = nextGates,
                 tapFeedback = if (isPerfect) TapFeedback.PERFECT else TapFeedback.GOOD,
                 cameraScale = targetCameraScale,
-                chromaFlash = chromaFlash,
-                portalFlash = portalFlash,
-                invertFlash = invertFlash,
-                screenShake = if (isPerfect) 10f else 4f,
+                chromaFlash = if (state.reducedMotion) 0f else chromaFlash,
+                portalFlash = if (state.reducedMotion) portalFlash * 0.3f else portalFlash,
+                invertFlash = if (state.reducedMotion) 0f else invertFlash,
+                screenShake = if (state.reducedMotion) 0f else if (isPerfect) 10f else 4f,
                 particles = activeParticles.toList(),
                 shockwaves = activeShockwaves.toList(),
                 popups = activePopups.toList()
@@ -784,6 +815,9 @@ class GameEngine(private val context: Context) {
         private const val KEY_HIGHEST_TAPS = "highest_tap_count"
         private const val KEY_HIGH_SCORE = "high_score_val"
         private const val KEY_HIGHEST_STAGE = "highest_stage_val"
+        private const val KEY_MUTED = "sound_muted"
+        private const val KEY_HAPTICS = "haptics_enabled"
+        private const val KEY_REDUCED_MOTION = "reduced_motion"
 
         fun wrapT(t: Float): Float = ((t % 1f) + 1f) % 1f
 
@@ -869,6 +903,21 @@ class GameEngine(private val context: Context) {
                 TrackGeometry.SPIRAL -> {
                     val r = radius * (0.76f + 0.26f * sin(a * 2.0 + timeSec * 1.3).toFloat())
                     Offset((cos(a) * r).toFloat(), (sin(a) * r).toFloat())
+                }
+                TrackGeometry.TREFOIL_KNOT -> {
+                    val r = radius * (0.72f + 0.38f * cos(3.0 * a).toFloat())
+                    Offset((cos(a) * r).toFloat(), (sin(a) * r).toFloat())
+                }
+                TrackGeometry.BUTTERFLY_INFINITY -> {
+                    val px = sin(a) * (1.0 + 0.38 * cos(2.0 * a))
+                    val py = sin(2.0 * a) * 0.68
+                    Offset((px * radius).toFloat(), (py * radius).toFloat())
+                }
+                TrackGeometry.HYPER_CUBE_PATH -> {
+                    val tilt = sin((timeSec * 0.85f).toDouble()) * 0.25
+                    val x = cos(a) * radius * 1.05
+                    val y = sin(a) * radius * (0.85 + 0.22 * cos(2.0 * a + tilt))
+                    Offset(x.toFloat(), y.toFloat())
                 }
             }
         }

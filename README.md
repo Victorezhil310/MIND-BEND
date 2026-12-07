@@ -1,10 +1,10 @@
-# MIND BEND ∞ — Perceptual Optical Illusion Tap Game (v1.0.5)
+# MIND BEND ∞ — Perceptual Optical Illusion Tap Game (v2.0)
 
 [![Live Game Preview](https://img.shields.io/badge/Live%20Preview-Vercel-00E5FF?style=for-the-badge&logo=vercel)](https://mind-bend-five.vercel.app/)
 [![Target SDK 36](https://img.shields.io/badge/Target%20SDK-36%20(Android)-76FF03?style=for-the-badge&logo=android)](https://mind-bend-five.vercel.app/)
 [![License](https://img.shields.io/badge/License-MIT-FF007A?style=for-the-badge)](LICENSE)
 
-**MIND BEND ∞** is a 60FPS perceptual optical-illusion tap odyssey featuring morphing parametric tracks, procedural optical textures, reality-warping twists, **VS CPU AI** rival duels, and infinite procedural stages (`1 → ∞`) across Web and Android (Jetpack Compose).
+**MIND BEND ∞ v2.0** is a 60FPS perceptual optical-illusion tap odyssey featuring morphing Infinity Loop tracks, procedural optical textures, reality-warping twists, **VS CPU AI** rival duels, Settings & Haptics, Live API / Cloud Sync, and infinite procedural stages (`1 → ∞`) across Web and Android (Jetpack Compose).
 
 ---
 
@@ -46,16 +46,16 @@
 ## Android SDKs & Build Configuration
 
 - **Application ID**: `com.mindbend.optical.game`
-- **Version**: `1.0.5` (`versionCode = 10`)
+- **Version**: `2.0` (`versionCode = 11`)
 - **SDKs**: `compileSdk = 36`, `targetSdk = 36`, `minSdk = 24`
 - **Integrated Services**:
   - **Google Play Games Services v2** (`play-services-games-v2:20.1.2`)
-  - **Google Mobile Ads / AdMob** (`play-services-ads:23.1.0`)
-  - **Firebase BoM (`33.1.0`) & Firebase Analytics**
+  - **Google Mobile Ads / AdMob** (`play-services-ads:23.1.0` — App Open, Banner, Interstitial, Native Advanced)
+  - **Firebase BoM (`33.1.0`), Firebase Analytics & Cloud Firestore Sync**
 
 ### Build Signed Android App Bundle & APK
 
-1. Copy `keystore.properties.example` to `keystore.properties` and configure your upload keystore credentials (never commit `keystore.properties` or `*.jks`).
+1. Copy `keystore.properties.example` to `keystore.properties` and `admob.properties.example` to `admob.properties` (never commit `keystore.properties`, `admob.properties`, or `*.jks`).
 2. Run:
 
 ```powershell

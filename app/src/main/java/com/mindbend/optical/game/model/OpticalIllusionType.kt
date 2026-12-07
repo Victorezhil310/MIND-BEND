@@ -17,7 +17,10 @@ enum class TrackGeometry(val label: String) {
     DUAL_RING("DUAL REALITY"),
     HEXAPRISM("HEXAPRISM"),
     STAR_WAVE("STAR WAVE"),
-    SPIRAL("VORTEX SPIRAL")
+    SPIRAL("VORTEX SPIRAL"),
+    TREFOIL_KNOT("INFINITY KNOT ∞"),
+    BUTTERFLY_INFINITY("HYPER BUTTERFLY ∞"),
+    HYPER_CUBE_PATH("3D HYPER-LOOP")
 }
 
 enum class OpticalTexture(val label: String) {
@@ -103,6 +106,24 @@ enum class OpticalIllusionType(
         subtitle = "Chromatic Arc Singularity",
         description = "Full-spectrum rotating phase arcs pulsing with high-velocity color shifts.",
         difficulty = "GODLIKE"
+    ),
+    ZOLLNER_WARP(
+        title = "Zöllner Warp",
+        subtitle = "Diagonal Crossing Distortion",
+        description = "Intersecting diagonal hatch lines that bend parallel planes in your peripheral vision.",
+        difficulty = "EXPERT"
+    ),
+    EBBINGHAUS_PULSE(
+        title = "Ebbinghaus Pulse",
+        subtitle = "Relative Size Illusion",
+        description = "Breathing satellite rings that warp your perception of target gate size.",
+        difficulty = "INSANE"
+    ),
+    SACRED_TORUS(
+        title = "Sacred Torus ∞",
+        subtitle = "3D Toroidal Infinity Field",
+        description = "Rotating multi-ring torus geometry looping endlessly in 3D space.",
+        difficulty = "GODLIKE"
     )
 }
 
@@ -184,7 +205,11 @@ object StageGenerator {
         StageConfig(11, "NEURAL TESSERACT", TrackGeometry.TESSERACT, OpticalIllusionType.PRISM_VOID, OpticalTexture.HEX_MESH, listOf(MindBendTwist.PHANTOM, MindBendTwist.TIME_SHEAR), Color(0xFF00FFA3), Color(0xFF7B2CBF), Color(0xFFFFD60A), 0.40f),
         StageConfig(12, "CHROMATIC LABYRINTH", TrackGeometry.STAR_WAVE, OpticalIllusionType.CAFE_WALL, OpticalTexture.SCANLINE_LATTICE, listOf(MindBendTwist.CHROMA_PULSE, MindBendTwist.KALEIDOSCOPE), Color(0xFFFF2A85), Color(0xFF00E5FF), Color(0xFFB5FF00), 0.41f),
         StageConfig(13, "GRAVITY PARADOX", TrackGeometry.SPIRAL, OpticalIllusionType.OUCHI_DRIFT, OpticalTexture.VORONOI_SHARD, listOf(MindBendTwist.REVERSE, MindBendTwist.TROXLER), Color(0xFFFF9E00), Color(0xFF3A86FF), Color(0xFFFF006E), 0.42f),
-        StageConfig(14, "ETHER SINGULARITY ∞", TrackGeometry.MOBIUS, OpticalIllusionType.KALEIDOSCOPE_VOID, OpticalTexture.RADIAL_MANDALA, listOf(MindBendTwist.KALEIDOSCOPE, MindBendTwist.REVERSE, MindBendTwist.TIME_SHEAR), Color(0xFF72EFDD), Color(0xFFF72585), Color(0xFFB5179E), 0.43f)
+        StageConfig(14, "ETHER SINGULARITY ∞", TrackGeometry.MOBIUS, OpticalIllusionType.KALEIDOSCOPE_VOID, OpticalTexture.RADIAL_MANDALA, listOf(MindBendTwist.KALEIDOSCOPE, MindBendTwist.REVERSE, MindBendTwist.TIME_SHEAR), Color(0xFF72EFDD), Color(0xFFF72585), Color(0xFFB5179E), 0.43f),
+        StageConfig(15, "INFINITY LOOP NEXUS ∞", TrackGeometry.TREFOIL_KNOT, OpticalIllusionType.ZOLLNER_WARP, OpticalTexture.INTERFERENCE_GRID, listOf(MindBendTwist.REVERSE, MindBendTwist.PHANTOM), Color(0xFF00F5D4), Color(0xFFF15BB5), Color(0xFFFEE440), 0.44f),
+        StageConfig(16, "BUTTERFLY PARADOX ∞", TrackGeometry.BUTTERFLY_INFINITY, OpticalIllusionType.EBBINGHAUS_PULSE, OpticalTexture.HEX_MESH, listOf(MindBendTwist.TIME_SHEAR, MindBendTwist.CHROMA_PULSE), Color(0xFF9B5DE5), Color(0xFF00BBF9), Color(0xFF00F5D4), 0.45f),
+        StageConfig(17, "HYPER-TORUS MATRIX ∞", TrackGeometry.HYPER_CUBE_PATH, OpticalIllusionType.SACRED_TORUS, OpticalTexture.VORONOI_SHARD, listOf(MindBendTwist.KALEIDOSCOPE, MindBendTwist.PHANTOM), Color(0xFFFF006E), Color(0xFF00F5D4), Color(0xFFFFBE0B), 0.46f),
+        StageConfig(18, "OMEGA INFINITY ∞", TrackGeometry.TREFOIL_KNOT, OpticalIllusionType.SACRED_TORUS, OpticalTexture.RADIAL_MANDALA, listOf(MindBendTwist.REVERSE, MindBendTwist.TIME_SHEAR, MindBendTwist.KALEIDOSCOPE), Color(0xFF00E5FF), Color(0xFFFF007A), Color(0xFF76FF03), 0.47f)
     )
 
     private val prefixes = listOf("HYPER", "QUANTUM", "ASTRAL", "OMEGA", "CHRONO", "PARADOX", "NEURAL", "VOID", "PRISM", "ZENITH", "ETHER", "SOLARIS")

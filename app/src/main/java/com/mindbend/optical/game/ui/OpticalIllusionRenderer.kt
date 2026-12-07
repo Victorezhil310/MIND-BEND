@@ -94,6 +94,9 @@ fun OpticalIllusionCanvas(
                     OpticalIllusionType.OUCHI_DRIFT -> drawOuchiIllusion(center, uiState, primary, secondary)
                     OpticalIllusionType.KALEIDOSCOPE_VOID -> drawKaleidoscopeIllusion(center, uiState, primary, secondary)
                     OpticalIllusionType.PRISM_VOID -> drawPrismVoidIllusion(center, uiState)
+                    OpticalIllusionType.ZOLLNER_WARP -> drawZollnerIllusion(center, uiState, primary, secondary)
+                    OpticalIllusionType.EBBINGHAUS_PULSE -> drawEbbinghausIllusion(center, uiState, primary, secondary, accent)
+                    OpticalIllusionType.SACRED_TORUS -> drawSacredTorusIllusion(center, uiState, primary, secondary, accent)
                 }
             }
 
@@ -645,6 +648,73 @@ private fun DrawScope.drawPrismVoidIllusion(center: Offset, uiState: MindBendUiS
                 size = Size(rad * 2f, rad * 2f),
                 style = Stroke(width = 4f)
             )
+        }
+    }
+}
+
+private fun DrawScope.drawZollnerIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color) {
+    val span = max(size.width, size.height) * 0.8f
+    val spacing = 92f
+    val tickLen = 22f
+    val shift = (uiState.timeSec * 32f) % spacing
+    var idx = -6
+    while (idx <= 6) {
+        val x = center.x + idx * spacing
+        val col = if (idx % 2 == 0) primary else secondary
+        drawLine(col.copy(alpha = 0.28f), Offset(x, center.y - span), Offset(x, center.y + span), strokeWidth = 3f)
+        val sign = if (idx % 2 == 0) 1f else -1f
+        var y = -span + shift
+        while (y < span) {
+            drawLine(
+                col.copy(alpha = 0.34f),
+                Offset(x - tickLen, center.y + y - tickLen * sign),
+                Offset(x + tickLen, center.y + y + tickLen * sign),
+                strokeWidth = 2.5f
+            )
+            y += 48f
+        }
+        idx++
+    }
+}
+
+private fun DrawScope.drawEbbinghausIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color, accent: Color) {
+    val t = uiState.timeSec
+    val orbitR = size.minDimension * 0.28f
+    for (cluster in 0 until 2) {
+        val cx = center.x + (if (cluster == 0) -1f else 1f) * orbitR * 0.72f
+        val cy = center.y + sin((t * 1.4f + cluster * 3.14f).toDouble()).toFloat() * 36f
+        val surroundR = if (cluster == 0) 36f + sin((t * 2f).toDouble()).toFloat() * 10f else 14f + cos((t * 2f).toDouble()).toFloat() * 5f
+        val ringDist = if (cluster == 0) 92f else 54f
+        drawCircle(accent.copy(alpha = 0.35f), radius = 20f, center = Offset(cx, cy), style = Stroke(width = 4f))
+        val count = if (cluster == 0) 6 else 8
+        for (i in 0 until count) {
+            val a = (2.0 * PI * i) / count + t * (if (cluster == 0) 0.4f else -0.5f)
+            drawCircle(
+                color = (if (cluster == 0) primary else secondary).copy(alpha = 0.28f),
+                radius = surroundR,
+                center = Offset(cx + cos(a).toFloat() * ringDist, cy + sin(a).toFloat() * ringDist),
+                style = Stroke(width = 3f)
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawSacredTorusIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color, accent: Color) {
+    val t = uiState.timeSec
+    val rings = 18
+    val majorR = size.minDimension * 0.24f
+    val minorR = size.minDimension * 0.14f
+    rotate(degrees = (t * 18f) % 360f, pivot = center) {
+        for (i in 0 until rings) {
+            val a = (2.0 * PI * i) / rings + t * 0.25
+            val rx = center.x + cos(a).toFloat() * majorR
+            val ry = center.y + sin(a).toFloat() * majorR
+            val col = when {
+                i % 3 == 0 -> accent
+                i % 2 == 0 -> primary
+                else -> secondary
+            }
+            drawCircle(col.copy(alpha = 0.24f), radius = minorR, center = Offset(rx, ry), style = Stroke(width = 2.5f))
         }
     }
 }

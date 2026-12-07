@@ -5,9 +5,10 @@
 -keep class androidx.compose.ui.** { *; }
 -keep class com.mindbend.optical.game.** { *; }
 
-# Preserve Firebase & Google Play Services
+# Preserve Firebase & Google Play Services & AdMob
 -keep class com.google.firebase.** { *; }
 -keep class com.google.android.gms.** { *; }
+-keep class com.mindbend.optical.game.BuildConfig { *; }
 
 # Keep line numbers for ANR / crash symbolication stack traces
 -renamesourcefileattribute SourceFile
