@@ -12,9 +12,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -212,7 +212,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Privacy Policy", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Icon(Icons.Default.OpenInNew, contentDescription = null, tint = primary, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = primary, modifier = Modifier.size(16.dp))
                     }
                     HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
                     Row(
@@ -225,10 +225,10 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Terms of Service", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Icon(Icons.Default.OpenInNew, contentDescription = null, tint = primary, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = primary, modifier = Modifier.size(16.dp))
                     }
                     HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                    Text("MIND BEND ∞ • VERSION 2.0", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E9AAF))
+                    Text("MIND BEND ∞ • VERSION 3.0", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E9AAF))
                 }
             }
         }

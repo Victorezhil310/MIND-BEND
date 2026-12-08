@@ -4,15 +4,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import com.mindbend.optical.game.model.GameEngine
 import com.mindbend.optical.game.model.GameState
-import com.mindbend.optical.game.services.AdManager
 import com.mindbend.optical.game.services.PlatformServices
 import com.mindbend.optical.game.ui.*
 
@@ -20,7 +27,6 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var gameEngine: GameEngine
     private lateinit var platformServices: PlatformServices
-    private lateinit var adManager: AdManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,9 +38,6 @@ class MainActivity : ComponentActivity() {
         gameEngine.onTapHaptic = { isPerfect ->
             platformServices.triggerHaptic(isPerfect)
         }
-        adManager = AdManager().also {
-            it.preloadAll(applicationContext)
-        }
 
         setContent {
             MindBendTheme {
@@ -43,20 +46,16 @@ class MainActivity : ComponentActivity() {
                 val playGamesName by platformServices.playGamesPlayerName.collectAsState()
                 val cloudSyncStatus by platformServices.cloudSyncStatus.collectAsState()
                 val cloudScores by platformServices.cloudScores.collectAsState()
-                val nativeAd by adManager.nativeAd.collectAsState()
 
                 var showGallery by remember { mutableStateOf(false) }
                 var showSettings by remember { mutableStateOf(false) }
+                val focusRequester = remember { FocusRequester() }
 
-                // Show App Open Ad once preloaded on launch (only while on START screen)
                 LaunchedEffect(Unit) {
-                    kotlinx.coroutines.delay(900)
-                    if (uiState.gameState == GameState.START) {
-                        adManager.showAppOpenOnStartIfReady(this@MainActivity)
-                    }
+                    focusRequester.requestFocus()
                 }
 
-                // Log Firebase Analytics, sync cloud score & show Interstitial periodically on Game Over
+                // Log Firebase Analytics & sync cloud score on Game Over
                 LaunchedEffect(uiState.gameState) {
                     if (uiState.gameState == GameState.GAME_OVER) {
                         platformServices.logRunEnd(
@@ -70,8 +69,6 @@ class MainActivity : ComponentActivity() {
                             stage = uiState.stage,
                             taps = uiState.tapCount
                         )
-                        adManager.onGameOverMaybeShowInterstitial(this@MainActivity)
-                        adManager.loadNativeAd(applicationContext)
                     }
                 }
 
@@ -92,6 +89,39 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier
                         .fillMaxSize()
                         .background(uiState.colorPalette.background)
+                        .focusRequester(focusRequester)
+                        .focusable()
+                        .onKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown) {
+                                when (event.key) {
+                                    Key.Spacebar, Key.Enter, Key.DirectionCenter -> {
+                                        if (!showGallery && !showSettings) {
+                                            when (uiState.gameState) {
+                                                GameState.PLAYING -> gameEngine.handleScreenTap()
+                                                GameState.START, GameState.GAME_OVER -> {
+                                                    platformServices.logRunStart(uiState.gameMode.name, uiState.selectedStartStage)
+                                                    gameEngine.startGame()
+                                                }
+                                            }
+                                            true
+                                        } else false
+                                    }
+                                    Key.Escape -> {
+                                        when {
+                                            showSettings -> { showSettings = false; true }
+                                            showGallery -> { showGallery = false; true }
+                                            uiState.gameState == GameState.PLAYING -> { gameEngine.returnToStart(); true }
+                                            else -> false
+                                        }
+                                    }
+                                    Key.M -> {
+                                        gameEngine.toggleToneMute()
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            } else false
+                        }
                         .then(
                             if (uiState.gameState == GameState.PLAYING && !showGallery && !showSettings) {
                                 Modifier.pointerInput(Unit) {
@@ -163,7 +193,6 @@ class MainActivity : ComponentActivity() {
                                 GameState.GAME_OVER -> {
                                     GameOverScreen(
                                         uiState = uiState,
-                                        nativeAd = nativeAd,
                                         onPlayAgain = {
                                             platformServices.logRunStart(
                                                 mode = uiState.gameMode.name,
@@ -185,7 +214,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        adManager.destroy()
         gameEngine.release()
         super.onDestroy()
     }

@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.games.PlayGames
 import com.google.android.gms.games.PlayGamesSdk
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -50,11 +49,6 @@ class PlatformServices(private val context: Context) {
     fun initializeAll(activity: Activity) {
         try {
             PlayGamesSdk.initialize(appContext)
-        } catch (_: Throwable) {
-        }
-
-        try {
-            MobileAds.initialize(appContext) { }
         } catch (_: Throwable) {
         }
 

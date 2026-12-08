@@ -20,7 +20,10 @@ enum class TrackGeometry(val label: String) {
     SPIRAL("VORTEX SPIRAL"),
     TREFOIL_KNOT("INFINITY KNOT ∞"),
     BUTTERFLY_INFINITY("HYPER BUTTERFLY ∞"),
-    HYPER_CUBE_PATH("3D HYPER-LOOP")
+    HYPER_CUBE_PATH("3D HYPER-LOOP"),
+    ROSE_PETAL("COSMIC ROSE ∞"),
+    DOUBLE_HELIX("HELIX INFINITY"),
+    QUANTUM_STAR("HYPER-STAR 8")
 }
 
 enum class OpticalTexture(val label: String) {
@@ -124,6 +127,24 @@ enum class OpticalIllusionType(
         subtitle = "3D Toroidal Infinity Field",
         description = "Rotating multi-ring torus geometry looping endlessly in 3D space.",
         difficulty = "GODLIKE"
+    ),
+    NEON_MANDALA(
+        title = "Neon Mandala ∞",
+        subtitle = "Sacred Lotus Kaleidoscope",
+        description = "Counter-spinning geometric lotus petals generating hypnotic radial depth.",
+        difficulty = "GODLIKE"
+    ),
+    CHROMA_CHECKER(
+        title = "Chroma Checker",
+        subtitle = "Op-Art Bulging Matrix",
+        description = "Warping checkerboard perspective fields that ripple dynamically on every tap.",
+        difficulty = "INSANE"
+    ),
+    GRAVITY_WELL(
+        title = "Gravity Well ∞",
+        subtitle = "Black Hole Accretion Rings",
+        description = "Elliptical relativistic accretion rings orbiting a glowing singularity core.",
+        difficulty = "GODLIKE"
     )
 }
 
@@ -209,8 +230,22 @@ object StageGenerator {
         StageConfig(15, "INFINITY LOOP NEXUS ∞", TrackGeometry.TREFOIL_KNOT, OpticalIllusionType.ZOLLNER_WARP, OpticalTexture.INTERFERENCE_GRID, listOf(MindBendTwist.REVERSE, MindBendTwist.PHANTOM), Color(0xFF00F5D4), Color(0xFFF15BB5), Color(0xFFFEE440), 0.44f),
         StageConfig(16, "BUTTERFLY PARADOX ∞", TrackGeometry.BUTTERFLY_INFINITY, OpticalIllusionType.EBBINGHAUS_PULSE, OpticalTexture.HEX_MESH, listOf(MindBendTwist.TIME_SHEAR, MindBendTwist.CHROMA_PULSE), Color(0xFF9B5DE5), Color(0xFF00BBF9), Color(0xFF00F5D4), 0.45f),
         StageConfig(17, "HYPER-TORUS MATRIX ∞", TrackGeometry.HYPER_CUBE_PATH, OpticalIllusionType.SACRED_TORUS, OpticalTexture.VORONOI_SHARD, listOf(MindBendTwist.KALEIDOSCOPE, MindBendTwist.PHANTOM), Color(0xFFFF006E), Color(0xFF00F5D4), Color(0xFFFFBE0B), 0.46f),
-        StageConfig(18, "OMEGA INFINITY ∞", TrackGeometry.TREFOIL_KNOT, OpticalIllusionType.SACRED_TORUS, OpticalTexture.RADIAL_MANDALA, listOf(MindBendTwist.REVERSE, MindBendTwist.TIME_SHEAR, MindBendTwist.KALEIDOSCOPE), Color(0xFF00E5FF), Color(0xFFFF007A), Color(0xFF76FF03), 0.47f)
+        StageConfig(18, "OMEGA INFINITY ∞", TrackGeometry.TREFOIL_KNOT, OpticalIllusionType.SACRED_TORUS, OpticalTexture.RADIAL_MANDALA, listOf(MindBendTwist.REVERSE, MindBendTwist.TIME_SHEAR, MindBendTwist.KALEIDOSCOPE), Color(0xFF00E5FF), Color(0xFFFF007A), Color(0xFF76FF03), 0.47f),
+        StageConfig(19, "COSMIC LOTUS ∞", TrackGeometry.ROSE_PETAL, OpticalIllusionType.NEON_MANDALA, OpticalTexture.RADIAL_MANDALA, listOf(MindBendTwist.KALEIDOSCOPE, MindBendTwist.PHANTOM), Color(0xFFFF6EC7), Color(0xFF00F5D4), Color(0xFFFFE600), 0.48f),
+        StageConfig(20, "HELIX INFINITY ∞", TrackGeometry.DOUBLE_HELIX, OpticalIllusionType.GRAVITY_WELL, OpticalTexture.SCANLINE_LATTICE, listOf(MindBendTwist.REVERSE, MindBendTwist.TIME_SHEAR), Color(0xFF00BBF9), Color(0xFF9B5DE5), Color(0xFF00F5D4), 0.49f),
+        StageConfig(21, "SINGULARITY STAR ∞", TrackGeometry.QUANTUM_STAR, OpticalIllusionType.CHROMA_CHECKER, OpticalTexture.HEX_MESH, listOf(MindBendTwist.CHROMA_PULSE, MindBendTwist.REVERSE), Color(0xFFFFBE0B), Color(0xFFFF006E), Color(0xFF3A86FF), 0.50f),
+        StageConfig(22, "CHROMA WARP VOID ∞", TrackGeometry.BUTTERFLY_INFINITY, OpticalIllusionType.CHROMA_CHECKER, OpticalTexture.INTERFERENCE_GRID, listOf(MindBendTwist.TROXLER, MindBendTwist.CHROMA_PULSE), Color(0xFF8338EC), Color(0xFFFF006E), Color(0xFF00F5D4), 0.51f),
+        StageConfig(23, "BLACK HOLE HORIZON ∞", TrackGeometry.SPIRAL, OpticalIllusionType.GRAVITY_WELL, OpticalTexture.VORONOI_SHARD, listOf(MindBendTwist.TIME_SHEAR, MindBendTwist.PHANTOM, MindBendTwist.REVERSE), Color(0xFFFF5400), Color(0xFF00E5FF), Color(0xFFFFD60A), 0.52f),
+        StageConfig(24, "TRANSCENDENCE ∞", TrackGeometry.ROSE_PETAL, OpticalIllusionType.NEON_MANDALA, OpticalTexture.RADIAL_MANDALA, listOf(MindBendTwist.KALEIDOSCOPE, MindBendTwist.REVERSE, MindBendTwist.CHROMA_PULSE), Color(0xFF76FF03), Color(0xFF00E5FF), Color(0xFFFF007A), 0.53f)
     )
+
+    fun getAscensionTier(stageNum: Int): String = when {
+        stageNum <= 5 -> "TIER I • AWAKENING"
+        stageNum <= 10 -> "TIER II • PARADOX"
+        stageNum <= 18 -> "TIER III • HYPER-WARP"
+        stageNum <= 24 -> "TIER IV • SINGULARITY"
+        else -> "TIER ∞ • TRANSCENDENCE"
+    }
 
     private val prefixes = listOf("HYPER", "QUANTUM", "ASTRAL", "OMEGA", "CHRONO", "PARADOX", "NEURAL", "VOID", "PRISM", "ZENITH", "ETHER", "SOLARIS")
     private val nouns = listOf("NEXUS", "MÖBIUS", "SINGULARITY", "TESSERACT", "VORTEX", "HORIZON", "MATRIX", "LABYRINTH", "ECLIPSE", "CONTINUUM")

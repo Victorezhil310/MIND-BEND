@@ -97,6 +97,9 @@ fun OpticalIllusionCanvas(
                     OpticalIllusionType.ZOLLNER_WARP -> drawZollnerIllusion(center, uiState, primary, secondary)
                     OpticalIllusionType.EBBINGHAUS_PULSE -> drawEbbinghausIllusion(center, uiState, primary, secondary, accent)
                     OpticalIllusionType.SACRED_TORUS -> drawSacredTorusIllusion(center, uiState, primary, secondary, accent)
+                    OpticalIllusionType.NEON_MANDALA -> drawNeonMandalaIllusion(center, uiState, primary, secondary, accent)
+                    OpticalIllusionType.CHROMA_CHECKER -> drawChromaCheckerIllusion(center, uiState, primary, secondary)
+                    OpticalIllusionType.GRAVITY_WELL -> drawGravityWellIllusion(center, uiState, primary, secondary, accent)
                 }
             }
 
@@ -104,6 +107,9 @@ fun OpticalIllusionCanvas(
 
             // 2b. Procedural Optical Texture Overlay
             drawOpticalTexture(center, trackRadius, uiState, primary, secondary, accent)
+
+            // 2b2. Center 3D Wireframe Tesseract Core + Beat Resonance Pulse
+            drawCenterTesseractCore(center, trackRadius, uiState, primary, secondary, accent)
 
             // 2c. Hyperspace Speed Streaks at high combo
             if (uiState.multiplier >= 4) {
@@ -299,6 +305,17 @@ private fun DrawScope.drawTrackAndGates(
                 center = orbPos
             )
             drawCircle(color = Color.White, radius = 14f, center = orbPos)
+
+            // Orbiting Combo Micro-Satellites (unlocks at 3x+ combo)
+            if (uiState.gameState == GameState.PLAYING && uiState.multiplier >= 3) {
+                val satCount = min(4, uiState.multiplier / 3)
+                for (s in 0 until satCount) {
+                    val sa = uiState.timeSec * 5.2f + (2f * PI.toFloat() * s) / satCount
+                    val sx = orbPos.x + cos(sa.toDouble()).toFloat() * 28f
+                    val sy = orbPos.y + sin(sa.toDouble()).toFloat() * 28f
+                    drawCircle(color = accent, radius = 4.5f, center = Offset(sx, sy))
+                }
+            }
 
             // CPU AI Rival Orb, Plasma Trail & Quantum Energy Tether
             if (uiState.gameMode == GameMode.VS_CPU_AI) {
@@ -715,6 +732,98 @@ private fun DrawScope.drawSacredTorusIllusion(center: Offset, uiState: MindBendU
                 else -> secondary
             }
             drawCircle(col.copy(alpha = 0.24f), radius = minorR, center = Offset(rx, ry), style = Stroke(width = 2.5f))
+        }
+    }
+}
+
+private fun DrawScope.drawNeonMandalaIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color, accent: Color) {
+    val t = uiState.timeSec
+    val layers = 4
+    for (layer in 1..layers) {
+        val petals = 6 + layer * 2
+        val rad = size.minDimension * (0.14f + layer * 0.09f)
+        val dir = if (layer % 2 == 0) 1f else -1f
+        rotate(degrees = (t * 20f * dir) % 360f, pivot = center) {
+            val col = when {
+                layer % 3 == 0 -> accent
+                layer % 2 == 0 -> primary
+                else -> secondary
+            }
+            for (p in 0 until petals) {
+                val a = (2.0 * PI * p) / petals
+                val px = center.x + cos(a).toFloat() * rad
+                val py = center.y + sin(a).toFloat() * rad
+                drawCircle(col.copy(alpha = 0.22f), radius = rad * 0.38f, center = Offset(px, py), style = Stroke(width = 2.2f))
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawChromaCheckerIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color) {
+    val t = uiState.timeSec
+    val grid = 5
+    val baseSize = size.minDimension * 0.11f
+    for (gx in -grid..grid) {
+        for (gy in -grid..grid) {
+            val dist = hypot(gx.toDouble(), gy.toDouble()).toFloat()
+            val warp = 1f + 0.35f * sin((t * 2.4f - dist * 0.7f).toDouble()).toFloat()
+            val cx = center.x + gx * baseSize * warp
+            val cy = center.y + gy * baseSize * warp
+            val col = (if ((gx + gy) % 2 == 0) primary else secondary).copy(alpha = 0.12f)
+            val s = baseSize * 0.72f * warp
+            drawRect(col, Offset(cx - s * 0.5f, cy - s * 0.5f), Size(s, s))
+        }
+    }
+}
+
+private fun DrawScope.drawGravityWellIllusion(center: Offset, uiState: MindBendUiState, primary: Color, secondary: Color, accent: Color) {
+    val t = uiState.timeSec
+    for (i in 1..9) {
+        val z = ((i / 9f + t * 0.22f) % 1f)
+        val rx = size.minDimension * 0.52f * z
+        val ry = rx * (0.52f + 0.18f * sin((t + i).toDouble()).toFloat())
+        rotate(degrees = (t * 16f + i * 22f) % 360f, pivot = center) {
+            drawOval(
+                color = (if (i % 3 == 0) accent else if (i % 2 == 0) primary else secondary).copy(alpha = z * 0.34f),
+                topLeft = Offset(center.x - rx, center.y - ry),
+                size = Size(rx * 2f, ry * 2f),
+                style = Stroke(width = 3f)
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawCenterTesseractCore(
+    center: Offset,
+    trackRadius: Float,
+    uiState: MindBendUiState,
+    primary: Color,
+    secondary: Color,
+    accent: Color
+) {
+    val t = uiState.timeSec
+    val pulseScale = 1f + uiState.beatPulse * 0.28f
+    val coreR = trackRadius * 0.24f * pulseScale
+
+    if (uiState.beatPulse > 0.02f) {
+        drawCircle(
+            color = accent.copy(alpha = uiState.beatPulse * 0.42f),
+            radius = trackRadius * (0.28f + (1f - uiState.beatPulse) * 0.65f),
+            center = center,
+            style = Stroke(width = 4f * uiState.beatPulse)
+        )
+    }
+
+    for (box in 0 until 2) {
+        val r = if (box == 0) coreR else coreR * 0.58f
+        val rot = (t * (if (box == 0) 32f else -48f)) % 360f
+        rotate(degrees = rot, pivot = center) {
+            drawRect(
+                color = (if (box == 0) primary else secondary).copy(alpha = 0.45f),
+                topLeft = Offset(center.x - r, center.y - r),
+                size = Size(r * 2f, r * 2f),
+                style = Stroke(width = 2.8f)
+            )
         }
     }
 }

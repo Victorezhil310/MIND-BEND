@@ -2,13 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MIND BEND ∞ — Perceptual Optical Illusion Tap Game</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MIND BEND ∞ v3.0 — Perceptual Optical Illusion Tap Game</title>
     <link rel="canonical" href="https://mind-bend-five.vercel.app/">
-
-    <!-- Google AdSense Account & Auto Ads -->
-    <meta name="google-adsense-account" content="ca-pub-3286584236618316">
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3286584236618316" crossorigin="anonymous"></script>
 
     <!-- Open Graph / Social Meta Tags -->
     <meta property="og:type" content="website">
@@ -61,7 +57,7 @@
         /* Top Glass HUD */
         .hud-top {
             position: fixed;
-            top: 14px;
+            top: calc(14px + env(safe-area-inset-top, 0px));
             left: 50%;
             transform: translateX(-50%);
             z-index: 20;
@@ -128,6 +124,7 @@
         .icon-btn {
             width: 34px;
             height: 34px;
+            flex-shrink: 0;
             border-radius: 50%;
             border: 1px solid rgba(255, 255, 255, 0.22);
             background: rgba(255, 255, 255, 0.08);
@@ -201,7 +198,7 @@
         /* Bottom Biome / Illusion Banner */
         .bottom-hud {
             position: fixed;
-            bottom: 24px;
+            bottom: calc(24px + env(safe-area-inset-bottom, 0px));
             left: 50%;
             transform: translateX(-50%);
             z-index: 18;
@@ -219,10 +216,11 @@
             border: 1px solid rgba(0, 229, 255, 0.4);
             font-size: 0.74rem;
             font-weight: 800;
-            letter-spacing: 1.6px;
+            letter-spacing: 1.4px;
             color: var(--cyan);
             text-transform: uppercase;
-            white-space: nowrap;
+            max-width: calc(100vw - 24px);
+            text-align: center;
         }
 
         /* Overlays (Start = Transparent Game-First HUD, Game Over = Modal) */
@@ -510,9 +508,22 @@
         }
 
         @media (max-width: 520px) {
-            .hud-top { gap: 8px; padding: 8px 12px; }
-            .hud-val { font-size: 1.0rem; }
-            .stage-hud { top: 72px; }
+            .hud-top {
+                gap: 6px;
+                padding: 6px 10px;
+                width: calc(100vw - 16px);
+                max-width: 374px;
+                justify-content: space-between;
+            }
+            .hud-stat { min-width: 0; }
+            .hud-label { font-size: 0.5rem; letter-spacing: 0.6px; }
+            .hud-val { font-size: 0.9rem; }
+            .hud-sep { height: 18px; }
+            .shield-pip { width: 8px; height: 8px; }
+            .shields-row { gap: 3px; }
+            .icon-btn { width: 28px; height: 28px; font-size: 0.78rem; }
+            .stage-hud { top: calc(64px + env(safe-area-inset-top, 0px)); }
+            .illusion-badge { font-size: 0.64rem; letter-spacing: 1px; padding: 6px 12px; }
         }
     </style>
 </head>
@@ -683,9 +694,9 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // ---------- Curated Stages 1..18 + Procedural Infinite Generator 19..∞ ----------
-    const TRACKS = ['ORBIT', 'PENROSE', 'TESSERACT', 'MOBIUS', 'DUAL_RING', 'HEXAPRISM', 'STAR_WAVE', 'SPIRAL', 'TREFOIL_KNOT', 'BUTTERFLY_INFINITY', 'HYPER_CUBE_PATH'];
-    const ILLUSIONS = ['PENROSE_LOOP', 'FRASER_VORTEX', 'CAFE_WALL', 'INFINITY_TUBE', 'MOIRE_MATRIX', 'HERMANN_GRID', 'AMES_HALL', 'OUCHI_DRIFT', 'KALEIDOSCOPE', 'PRISM_VOID', 'ZOLLNER_WARP', 'EBBINGHAUS_PULSE', 'SACRED_TORUS'];
+    // ---------- Curated Stages 1..24 + Procedural Infinite Generator 25..∞ ----------
+    const TRACKS = ['ORBIT', 'PENROSE', 'TESSERACT', 'MOBIUS', 'DUAL_RING', 'HEXAPRISM', 'STAR_WAVE', 'SPIRAL', 'TREFOIL_KNOT', 'BUTTERFLY_INFINITY', 'HYPER_CUBE_PATH', 'ROSE_PETAL', 'DOUBLE_HELIX', 'QUANTUM_STAR'];
+    const ILLUSIONS = ['PENROSE_LOOP', 'FRASER_VORTEX', 'CAFE_WALL', 'INFINITY_TUBE', 'MOIRE_MATRIX', 'HERMANN_GRID', 'AMES_HALL', 'OUCHI_DRIFT', 'KALEIDOSCOPE', 'PRISM_VOID', 'ZOLLNER_WARP', 'EBBINGHAUS_PULSE', 'SACRED_TORUS', 'NEON_MANDALA', 'CHROMA_CHECKER', 'GRAVITY_WELL'];
     const TEXTURES = ['SCANLINE_LATTICE', 'HEX_MESH', 'VORONOI_SHARD', 'RADIAL_MANDALA', 'INTERFERENCE_GRID'];
     const TWISTS = {
         NONE: 'PURE PHASE',
@@ -716,8 +727,22 @@
         { stage: 15, name: 'INFINITY LOOP NEXUS ∞', track: 'TREFOIL_KNOT', illusion: 'ZOLLNER_WARP', texture: 'INTERFERENCE_GRID', twists: ['REVERSE', 'PHANTOM'], primary: '#00F5D4', secondary: '#F15BB5', accent: '#FEE440', baseSpeed: 0.44 },
         { stage: 16, name: 'BUTTERFLY PARADOX ∞', track: 'BUTTERFLY_INFINITY', illusion: 'EBBINGHAUS_PULSE', texture: 'HEX_MESH', twists: ['TIME_SHEAR', 'CHROMA_PULSE'], primary: '#9B5DE5', secondary: '#00BBF9', accent: '#00F5D4', baseSpeed: 0.45 },
         { stage: 17, name: 'HYPER-TORUS MATRIX ∞', track: 'HYPER_CUBE_PATH', illusion: 'SACRED_TORUS', texture: 'VORONOI_SHARD', twists: ['KALEIDOSCOPE', 'PHANTOM'], primary: '#FF006E', secondary: '#00F5D4', accent: '#FFBE0B', baseSpeed: 0.46 },
-        { stage: 18, name: 'OMEGA INFINITY ∞', track: 'TREFOIL_KNOT', illusion: 'SACRED_TORUS', texture: 'RADIAL_MANDALA', twists: ['REVERSE', 'TIME_SHEAR', 'KALEIDOSCOPE'], primary: '#00E5FF', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.47 }
+        { stage: 18, name: 'OMEGA INFINITY ∞', track: 'TREFOIL_KNOT', illusion: 'SACRED_TORUS', texture: 'RADIAL_MANDALA', twists: ['REVERSE', 'TIME_SHEAR', 'KALEIDOSCOPE'], primary: '#00E5FF', secondary: '#FF007A', accent: '#76FF03', baseSpeed: 0.47 },
+        { stage: 19, name: 'COSMIC LOTUS ∞', track: 'ROSE_PETAL', illusion: 'NEON_MANDALA', texture: 'RADIAL_MANDALA', twists: ['KALEIDOSCOPE', 'PHANTOM'], primary: '#FF6EC7', secondary: '#00F5D4', accent: '#FFE600', baseSpeed: 0.48 },
+        { stage: 20, name: 'HELIX INFINITY ∞', track: 'DOUBLE_HELIX', illusion: 'GRAVITY_WELL', texture: 'SCANLINE_LATTICE', twists: ['REVERSE', 'TIME_SHEAR'], primary: '#00BBF9', secondary: '#9B5DE5', accent: '#00F5D4', baseSpeed: 0.49 },
+        { stage: 21, name: 'SINGULARITY STAR ∞', track: 'QUANTUM_STAR', illusion: 'CHROMA_CHECKER', texture: 'HEX_MESH', twists: ['CHROMA_PULSE', 'REVERSE'], primary: '#FFBE0B', secondary: '#FF006E', accent: '#3A86FF', baseSpeed: 0.50 },
+        { stage: 22, name: 'CHROMA WARP VOID ∞', track: 'BUTTERFLY_INFINITY', illusion: 'CHROMA_CHECKER', texture: 'INTERFERENCE_GRID', twists: ['TROXLER', 'CHROMA_PULSE'], primary: '#8338EC', secondary: '#FF006E', accent: '#00F5D4', baseSpeed: 0.51 },
+        { stage: 23, name: 'BLACK HOLE HORIZON ∞', track: 'SPIRAL', illusion: 'GRAVITY_WELL', texture: 'VORONOI_SHARD', twists: ['TIME_SHEAR', 'PHANTOM', 'REVERSE'], primary: '#FF5400', secondary: '#00E5FF', accent: '#FFD60A', baseSpeed: 0.52 },
+        { stage: 24, name: 'TRANSCENDENCE ∞', track: 'ROSE_PETAL', illusion: 'NEON_MANDALA', texture: 'RADIAL_MANDALA', twists: ['KALEIDOSCOPE', 'REVERSE', 'CHROMA_PULSE'], primary: '#76FF03', secondary: '#00E5FF', accent: '#FF007A', baseSpeed: 0.53 }
     ];
+
+    function getAscensionTier(stageNum) {
+        if (stageNum <= 5) return 'TIER I • AWAKENING';
+        if (stageNum <= 10) return 'TIER II • PARADOX';
+        if (stageNum <= 18) return 'TIER III • HYPER-WARP';
+        if (stageNum <= 24) return 'TIER IV • SINGULARITY';
+        return 'TIER ∞ • TRANSCENDENCE';
+    }
 
     const INF_PREFIXES = ['HYPER', 'QUANTUM', 'ASTRAL', 'OMEGA', 'CHRONO', 'PARADOX', 'NEURAL', 'VOID', 'PRISM', 'ZENITH', 'ETHER', 'SOLARIS'];
     const INF_NOUNS = ['NEXUS', 'MÖBIUS', 'SINGULARITY', 'TESSERACT', 'VORTEX', 'HORIZON', 'MATRIX', 'LABYRINTH', 'ECLIPSE', 'CONTINUUM'];
@@ -859,6 +884,23 @@
                 const tilt = Math.sin(timeSec * 0.85) * 0.25;
                 x = Math.cos(a) * radius * 1.05;
                 y = Math.sin(a) * radius * (0.85 + 0.22 * Math.cos(2 * a + tilt));
+                break;
+            }
+            case 'ROSE_PETAL': {
+                const r = radius * (0.68 + 0.42 * Math.cos(5 * a));
+                x = Math.cos(a) * r;
+                y = Math.sin(a) * r;
+                break;
+            }
+            case 'DOUBLE_HELIX': {
+                x = Math.cos(a) * radius * 1.12;
+                y = (Math.sin(a) * 0.65 + 0.28 * Math.sin(3 * a + timeSec * 1.2)) * radius;
+                break;
+            }
+            case 'QUANTUM_STAR': {
+                const r = radius * (0.82 + 0.26 * Math.cos(8 * a));
+                x = Math.cos(a) * r;
+                y = Math.sin(a) * r;
                 break;
             }
             default: {
@@ -1017,6 +1059,7 @@
         chromaFlash: 0,
         invertFlash: 0,
         portalFlash: 0,
+        beatPulse: 0,
         shake: 0,
         hitStopSec: 0,
 
@@ -1153,11 +1196,11 @@
             }
         })
         .catch(() => {
-            document.getElementById('apiStatusSub').textContent = 'OFFLINE / LOCAL MODE • VERSION 2.0';
+            document.getElementById('apiStatusSub').textContent = 'OFFLINE / LOCAL MODE • VERSION 3.0';
         });
 
-    // Populate Starting Stage selector chips (Stages 1..18 + Infinity milestones)
-    const quickStages = [...SIGNATURE_STAGES.map(s => s.stage), 25, 40];
+    // Populate Starting Stage selector chips (Stages 1..24 + Infinity milestones)
+    const quickStages = [...SIGNATURE_STAGES.map(s => s.stage), 30, 50];
     quickStages.forEach(num => {
         const cfg = getStageConfig(num);
         const btn = document.createElement('button');
@@ -1210,7 +1253,7 @@
             }
         });
 
-        elStagePill.textContent = `STAGE ${cfg.stage} • LV.${state.levelInStage} • ${cfg.name}`;
+        elStagePill.textContent = `${getAscensionTier(cfg.stage)} • STG ${cfg.stage} LV.${state.levelInStage} • ${cfg.name}`;
         elStagePill.style.borderColor = cfg.primary;
         const pct = Math.min(100, Math.round((state.hitsInLevel / state.hitsNeeded) * 100));
         elStageFill.style.width = `${pct}%`;
@@ -1521,6 +1564,7 @@
             state.targetCamRot += (state.orbDir > 0 ? 1 : -1) * (reducedMotion ? 8 : (isPerfect ? 36 : 22));
             state.camScale = reducedMotion ? 1.0 : (isPerfect ? 1.09 : 1.045);
             state.chromaFlash = reducedMotion ? 0 : (isPerfect ? 0.95 : 0.45);
+            state.beatPulse = 1.0;
             state.shake = reducedMotion ? 0 : (isPerfect ? 9 : 4);
             if (isPerfect && !reducedMotion) state.hitStopSec = 0.022;
             if (hapticsEnabled && navigator.vibrate) {
@@ -1556,7 +1600,8 @@
     });
 
     window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space' || e.code === 'Enter') {
+        if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+            if (!settingsOverlay.classList.contains('hidden')) return;
             if (state.phase === 'PLAYING') {
                 e.preventDefault();
                 handleTapInput(null, null);
@@ -1567,6 +1612,20 @@
                 e.preventDefault();
                 startNewRun();
             }
+        } else if (e.code === 'Escape') {
+            if (!settingsOverlay.classList.contains('hidden')) {
+                settingsOverlay.classList.add('hidden');
+            } else if (state.phase === 'PLAYING') {
+                backToStartBtn.click();
+            } else if (state.phase === 'GAME_OVER') {
+                document.getElementById('menuBtn').click();
+            }
+        } else if (e.code === 'KeyM') {
+            muteBtn.click();
+        } else if (state.phase === 'START') {
+            if (e.code === 'Digit1') setModeUI('ARCADE');
+            else if (e.code === 'Digit2') setModeUI('CPU');
+            else if (e.code === 'Digit3') setModeUI('ZEN');
         }
     });
 
@@ -1946,6 +2005,57 @@
                 }
                 break;
             }
+            case 'NEON_MANDALA': {
+                for (let layer = 1; layer <= 4; layer++) {
+                    const petals = 6 + layer * 2;
+                    const rad = Math.min(W, H) * (0.14 + layer * 0.09);
+                    ctx.save();
+                    ctx.rotate(t * 0.35 * (layer % 2 === 0 ? 1 : -1));
+                    ctx.strokeStyle = layer % 3 === 0 ? cfg.accent : (layer % 2 === 0 ? cfg.primary : cfg.secondary);
+                    ctx.globalAlpha = 0.22;
+                    ctx.lineWidth = 2;
+                    for (let p = 0; p < petals; p++) {
+                        const a = (Math.PI * 2 * p) / petals;
+                        ctx.beginPath();
+                        ctx.arc(Math.cos(a) * rad, Math.sin(a) * rad, rad * 0.38, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+                break;
+            }
+            case 'CHROMA_CHECKER': {
+                const grid = 5;
+                const base = Math.min(W, H) * 0.11;
+                for (let gx = -grid; gx <= grid; gx++) {
+                    for (let gy = -grid; gy <= grid; gy++) {
+                        const dist = Math.hypot(gx, gy);
+                        const warp = 1 + 0.35 * Math.sin(t * 2.4 - dist * 0.7);
+                        const s = base * 0.72 * warp;
+                        ctx.fillStyle = (gx + gy) % 2 === 0 ? cfg.primary : cfg.secondary;
+                        ctx.globalAlpha = 0.11;
+                        ctx.fillRect(gx * base * warp - s * 0.5, gy * base * warp - s * 0.5, s, s);
+                    }
+                }
+                break;
+            }
+            case 'GRAVITY_WELL': {
+                for (let i = 1; i <= 9; i++) {
+                    const z = ((i / 9 + t * 0.22) % 1);
+                    const rx = Math.min(W, H) * 0.52 * z;
+                    const ry = rx * (0.52 + 0.18 * Math.sin(t + i));
+                    ctx.save();
+                    ctx.rotate(t * 0.28 + i * 0.38);
+                    ctx.strokeStyle = i % 3 === 0 ? cfg.accent : (i % 2 === 0 ? cfg.primary : cfg.secondary);
+                    ctx.globalAlpha = z * 0.34;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                break;
+            }
             default: {
                 // PRISM_VOID
                 ctx.rotate(t * 0.65 * speedBoost);
@@ -2082,6 +2192,7 @@
             state.chromaFlash = Math.max(0, state.chromaFlash - dt * 2.8);
             state.invertFlash = Math.max(0, state.invertFlash - dt * 2.4);
             state.portalFlash = Math.max(0, state.portalFlash - dt * 1.9);
+            state.beatPulse = Math.max(0, state.beatPulse - dt * 2.6);
             state.shake = Math.max(0, state.shake - dt * 36);
 
             // Orb motion
@@ -2236,9 +2347,35 @@
         });
         ctx.globalAlpha = 1;
 
-        // Optical Texture + Optical Illusion Field
+        // Optical Texture + Optical Illusion Field + Center 3D Tesseract Core
         drawOpticalTexture(cfg, cx, cy, R);
         drawIllusionBackdrop(cfg, cx, cy, R);
+
+        // Center 3D Wireframe Tesseract Core & Beat Resonance Ring
+        {
+            const pulseScale = 1 + state.beatPulse * 0.28;
+            const coreR = R * 0.23 * pulseScale;
+            if (state.beatPulse > 0.02) {
+                ctx.strokeStyle = cfg.accent;
+                ctx.globalAlpha = state.beatPulse * 0.42;
+                ctx.lineWidth = 4 * state.beatPulse;
+                ctx.beginPath();
+                ctx.arc(cx, cy, R * (0.28 + (1 - state.beatPulse) * 0.65), 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            for (let b = 0; b < 2; b++) {
+                const br = b === 0 ? coreR : coreR * 0.58;
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(state.timeSec * (b === 0 ? 0.55 : -0.85));
+                ctx.strokeStyle = b === 0 ? cfg.primary : cfg.secondary;
+                ctx.globalAlpha = 0.45;
+                ctx.lineWidth = 2.2;
+                ctx.strokeRect(-br, -br, br * 2, br * 2);
+                ctx.restore();
+            }
+            ctx.globalAlpha = 1;
+        }
 
         // Hyperspace Speed Streaks on High Combo (>= 4x)
         if (state.multiplier >= 4) {
@@ -2301,6 +2438,18 @@
         ctx.beginPath();
         ctx.arc(orbPos.x, orbPos.y, 10, 0, Math.PI * 2);
         ctx.fill();
+
+        // Orbiting Combo Micro-Satellites (3x+ combo)
+        if (state.phase === 'PLAYING' && state.multiplier >= 3) {
+            const satCount = Math.min(4, Math.floor(state.multiplier / 3));
+            ctx.fillStyle = cfg.accent;
+            for (let s = 0; s < satCount; s++) {
+                const sa = state.timeSec * 5.2 + (Math.PI * 2 * s) / satCount;
+                ctx.beginPath();
+                ctx.arc(orbPos.x + Math.cos(sa) * 22, orbPos.y + Math.sin(sa) * 22, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
 
         // CPU AI Rival Orb, Trail & Quantum Tether (in VS CPU AI mode)
         if (state.mode === 'CPU') {

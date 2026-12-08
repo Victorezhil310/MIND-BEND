@@ -37,7 +37,12 @@ fun GameScreen(
     val secondary = if (uiState.useCustomPalette) uiState.colorPalette.secondary else cfg.secondary
     val accent = if (uiState.useCustomPalette) uiState.colorPalette.accent else cfg.accent
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
         val screenW = constraints.maxWidth
         val screenH = constraints.maxHeight
 
@@ -62,7 +67,7 @@ fun GameScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 36.dp, start = 14.dp, end = 14.dp),
+                .padding(top = 12.dp, start = 14.dp, end = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(

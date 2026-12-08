@@ -31,7 +31,6 @@ import com.mindbend.optical.game.model.ColorPalette
 import com.mindbend.optical.game.model.GameMode
 import com.mindbend.optical.game.model.MindBendUiState
 import com.mindbend.optical.game.model.StageGenerator
-import com.mindbend.optical.game.services.AdMobBannerBar
 
 @Composable
 fun StartScreen(
@@ -66,26 +65,25 @@ fun StartScreen(
         label = "scale"
     )
 
-    val stageList = remember { (1..18).toList() + listOf(25, 40) }
+    val stageList = remember { (1..24).toList() + listOf(30, 50) }
 
     Box(
         modifier = modifier
             .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .clickable(onClick = onStartGame)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Bar + Compact Title & Best Stats (center stays 100% open for live game)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 18.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -164,7 +162,7 @@ fun StartScreen(
                     letterSpacing = 3.sp
                 )
                 Text(
-                    text = "v2.0 • BEST STG ${uiState.highestStage} • SCORE ${uiState.highScore} • ${cfg.name}",
+                    text = "v3.0 • ${StageGenerator.getAscensionTier(uiState.selectedStartStage)} • BEST ${uiState.highScore}",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = primary,
@@ -173,7 +171,6 @@ fun StartScreen(
                 )
             }
 
-            // Bottom Compact Game-First Dock + Banner Ad
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth()
@@ -219,7 +216,6 @@ fun StartScreen(
                     }
                 }
 
-                // Mode & Stage Pill Bar
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(bottom = 10.dp)
@@ -256,8 +252,9 @@ fun StartScreen(
                     contentPadding = PaddingValues(0.dp),
                     shape = RoundedCornerShape(32.dp),
                     modifier = Modifier
-                        .fillMaxWidth(0.86f)
-                        .height(54.dp)
+                        .widthIn(max = 420.dp)
+                        .fillMaxWidth(0.88f)
+                        .height(56.dp)
                         .scale(scalePulse)
                 ) {
                     Box(
@@ -269,13 +266,10 @@ fun StartScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.PlayArrow, contentDescription = "Start", tint = Color.Black, modifier = Modifier.size(26.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("TAP TO PLAY ∞", fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color.Black, letterSpacing = 1.6.sp)
+                            Text("TAP OR PRESS SPACE ∞", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color.Black, letterSpacing = 1.4.sp)
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                AdMobBannerBar()
             }
         }
 
@@ -288,10 +282,10 @@ fun StartScreen(
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("1. Phase Lock: Tap when your Prism Orb glides inside the glowing Phase Gate.", color = Color.White, fontSize = 13.sp)
+                        Text("1. Phase Lock: Tap (or press Space/Enter) when your Prism Orb glides inside the glowing Phase Gate.", color = Color.White, fontSize = 13.sp)
                         Text("2. Reality Twists: Each Stage introduces perceptual twists — Reverse Spin, Ring Swap, Phantom Decoys, Time Shear, Troxler Ghost, and Kaleidoscope.", color = Color.White, fontSize = 13.sp)
                         Text("3. VS CPU AI: Race against the neural CPU orb across morphing Infinity Loops.", color = Color.White, fontSize = 13.sp)
-                        Text("4. Infinite Stages (1 → ∞): Clear 3 Levels to trigger a Portal Warp into procedurally generated dimensions forever.", color = Color.White, fontSize = 13.sp)
+                        Text("4. Infinite Ascension (1 → ∞): Progress through 24 signature stages and endless procedural dimensions.", color = Color.White, fontSize = 13.sp)
                     }
                 },
                 confirmButton = {

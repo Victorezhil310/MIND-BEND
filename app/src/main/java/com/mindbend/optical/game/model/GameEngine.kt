@@ -132,6 +132,7 @@ data class MindBendUiState(
     val chromaFlash: Float = 0f,
     val portalFlash: Float = 0f,
     val invertFlash: Float = 0f,
+    val beatPulse: Float = 0f,
     val screenShake: Float = 0f,
     val particles: List<Particle> = emptyList(),
     val shockwaves: List<Shockwave> = emptyList(),
@@ -377,6 +378,7 @@ class GameEngine(private val context: Context) {
         val newChroma = (state.chromaFlash - dt * 2.8f).coerceAtLeast(0f)
         val newPortal = (state.portalFlash - dt * 1.9f).coerceAtLeast(0f)
         val newInvert = (state.invertFlash - dt * 2.4f).coerceAtLeast(0f)
+        val newBeatPulse = (state.beatPulse - dt * 2.6f).coerceAtLeast(0f)
         val newShake = (state.screenShake - dt * 36f).coerceAtLeast(0f)
 
         if (state.gameState != GameState.PLAYING) {
@@ -404,6 +406,7 @@ class GameEngine(private val context: Context) {
                 chromaFlash = newChroma,
                 portalFlash = newPortal,
                 invertFlash = newInvert,
+                beatPulse = newBeatPulse,
                 screenShake = newShake,
                 particles = activeParticles.toList(),
                 shockwaves = activeShockwaves.toList(),
@@ -494,6 +497,7 @@ class GameEngine(private val context: Context) {
             chromaFlash = newChroma,
             portalFlash = newPortal,
             invertFlash = newInvert,
+            beatPulse = newBeatPulse,
             screenShake = newShake,
             tapFeedback = if (feedbackTimerSec <= 0f) TapFeedback.NONE else state.tapFeedback,
             particles = activeParticles.toList(),
@@ -634,6 +638,7 @@ class GameEngine(private val context: Context) {
                 chromaFlash = if (state.reducedMotion) 0f else chromaFlash,
                 portalFlash = if (state.reducedMotion) portalFlash * 0.3f else portalFlash,
                 invertFlash = if (state.reducedMotion) 0f else invertFlash,
+                beatPulse = 1.0f,
                 screenShake = if (state.reducedMotion) 0f else if (isPerfect) 10f else 4f,
                 particles = activeParticles.toList(),
                 shockwaves = activeShockwaves.toList(),
@@ -918,6 +923,19 @@ class GameEngine(private val context: Context) {
                     val x = cos(a) * radius * 1.05
                     val y = sin(a) * radius * (0.85 + 0.22 * cos(2.0 * a + tilt))
                     Offset(x.toFloat(), y.toFloat())
+                }
+                TrackGeometry.ROSE_PETAL -> {
+                    val r = radius * (0.68f + 0.42f * cos(5.0 * a).toFloat())
+                    Offset((cos(a) * r).toFloat(), (sin(a) * r).toFloat())
+                }
+                TrackGeometry.DOUBLE_HELIX -> {
+                    val x = cos(a) * radius * 1.12
+                    val y = (sin(a) * 0.65 + 0.28 * sin(3.0 * a + timeSec * 1.2)) * radius
+                    Offset(x.toFloat(), y.toFloat())
+                }
+                TrackGeometry.QUANTUM_STAR -> {
+                    val r = radius * (0.82f + 0.26f * cos(8.0 * a).toFloat())
+                    Offset((cos(a) * r).toFloat(), (sin(a) * r).toFloat())
                 }
             }
         }
